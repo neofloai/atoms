@@ -19,6 +19,25 @@ import type { Release } from './types';
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: '4.6.1',
+    tag: 'v4.6.1',
+    date: '2026-12-07',
+    headline:
+      'Installing a release no longer builds Atoms. The release tag carries the built library, so an install downloads finished files instead of compiling them on your build machine.',
+    summary:
+      'A patch release; nothing in the package changed. Until now, every install of a release fetched Atoms\' whole development toolchain and ran its build: over two minutes and more than 3 GB of memory, which stopped fitting a 3 GB CI machine once 4.5.0 added the redrawn chat. From this release on, the tag points at a commit that already contains `dist/`, so npm and pnpm copy it and run nothing.',
+    changes: [
+      {
+        kind: 'changed',
+        summary:
+          'Installing a release runs no build. An install that resolves to 4.6.1 or later installs none of Atoms\' dev dependencies and runs no `prepare` script, so `npm ci --ignore-scripts` works, and pnpm 10 no longer needs `@neofloai/atoms` in `onlyBuiltDependencies`. A branch or a bare commit still builds on install, as before.',
+      },
+    ],
+    migration: [
+      'Nothing has to change in code. A project on `#semver:^4.x` moves to this release when its lockfile next resolves Atoms, for example with `npm install github:neofloai/atoms#semver:^4.6.1`. A build machine that was sized up for the Atoms build can go back to its old size once the project is on 4.6.1.',
+    ],
+  },
+  {
     version: '4.6.0',
     tag: 'v4.6.0',
     date: '2026-11-27',
