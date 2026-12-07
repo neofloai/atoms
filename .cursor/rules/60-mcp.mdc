@@ -66,7 +66,7 @@ A release bumps three things in one commit, and `scripts/generate.ts` fails the 
 2. `ATOMS_VERSION` in `src/release/version.ts`
 3. A new entry at the top of `src/release/changelog.ts`
 
-Then tag it — `git tag v<version> && git push --tags` — or a `#semver:` install cannot resolve it. Set `scope` on any change that moves a component's API: that is what lets `check_version` tell a caller which of the things they are about to use changed, without a `since` field on every component.
+Merging that commit to `main` is the release: the Release workflow (`.github/workflows/release.yml`) builds the library and tags `v<version>` on a commit that carries `dist/`. Don't tag by hand. A hand-made tag has no `dist/`, so every app that resolves to it builds the library on install again. Set `scope` on any change that moves a component's API: that is what lets `check_version` tell a caller which of the things they are about to use changed, without a `since` field on every component.
 
 Then ship the extension built on it: bump `extension/manifest.json` `version` and run `npm run pack:extension`. Until then the inspector says a page on the new release does not match its tokens, and Studio draws the previous components. The component-level checks are in section 6 of `30-components.mdc`.
 

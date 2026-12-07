@@ -15,6 +15,7 @@ For local development and the component API, see [`README.md`](./README.md).
 - [The Docker image](#the-docker-image)
 - [CI/CD overview](#cicd-overview)
 - [GitHub Actions (CI)](#github-actions-ci)
+- [Releasing the library](#releasing-the-library)
 - [AWS CodeBuild (CD)](#aws-codebuild-cd)
 - [First-time AWS setup](#first-time-aws-setup)
 - [Runtime environment variables](#runtime-environment-variables)
@@ -76,22 +77,22 @@ npm run build
 ## The library package (`@neofloai/atoms`)
 
 `neofloai/atoms` is a public repository, so projects install the design
-system straight from git — no registry, no token, no `.npmrc`:
+system straight from git, with no registry, token or `.npmrc`. The
+`#semver:` range resolves against the release tags:
 
 ```bash
-npm install github:neofloai/atoms
+npm install github:neofloai/atoms#semver:^4.6.1
 ```
 
-Pre-`v1.0.0` a bare install tracks the default branch; pin to a commit SHA
-for reproducible builds. Once `v1.0.0` is tagged, `#semver:^1.0.0` resolves
-against the release tags. See
-[atoms.neoflo.ai/installation](https://atoms.neoflo.ai/installation).
+See [atoms.neoflo.ai/installation](https://atoms.neoflo.ai/installation).
 
 How it builds:
 
 - `npm run build:lib` runs **tsup** (`tsup.config.ts`), compiling `src/` into `dist/` as ESM (`.mjs`) + CJS (`.js`) + type declarations (`.d.ts`), with four entry points: the root barrel, `./icons`, `./tokens`, and `./theme`. `tsup` type generation uses `tsconfig.lib.json` (a build-only tsconfig without the Next.js plugin / `incremental` flag).
-- `package.json` `exports` point at `./dist/*`, and `files` ships only `dist`.
-- A **`prepare`** lifecycle script runs `build:lib` automatically. Because npm runs `prepare` when installing a git dependency (after installing devDeps), consumers always get a freshly built `dist/` that matches the committed source. **`dist/` is gitignored** — never committed. This is also why a consumer's build image needs a `git` binary and must not pass `--ignore-scripts` to `npm ci`.
+- `package.json` `exports` point at `./dist/*`, and `files` ships only `dist` and `bin`.
+- **Release tags carry the build.** `dist/` is gitignored and never committed to `main`. When a version bump merges, the **Release** workflow builds the library, commits `dist/` on top of the merge with the `prepare` script removed, and tags that commit (see [Releasing the library](#releasing-the-library)). An app that installs a release downloads the finished `dist/` and runs nothing: none of this repo's dev dependencies and no build, so `--ignore-scripts` is safe.
+- **Anything else builds on install.** A branch or a commit on `main` has no `dist/`, so the **`prepare`** script runs `build:lib` on the installing machine, after installing this repo's whole dev toolchain. That takes minutes and more than 3 GB of memory. Keep it for trying an unreleased fix, never for an app's CI.
+- Either way, the app's build machine needs a `git` binary: npm and pnpm resolve the `#semver:` range by listing the repo's tags with git.
 
 > The `prepare` script is also why the Dockerfile's `deps` stage uses `npm ci --ignore-scripts`: that layer copies only `package.json`/lockfile (no `src/`), so the library build must not fire there. The docs-site image does not need `dist/`.
 
@@ -133,6 +134,7 @@ Two independent systems, with a clean split of responsibilities:
 | System | File | Responsibility |
 | ------ | ---- | -------------- |
 | **GitHub Actions** | `.github/workflows/ci.yml` | **CI only** — validate every PR / push to `main`. Never deploys. |
+| **GitHub Actions** | `.github/workflows/release.yml` | **Library release** — build the library and tag `vX.Y.Z` when a version bump merges. Never deploys. |
 | **AWS CodeBuild** | `buildspec.yml` | **CD** — build the image, push to ECR, roll out ECS. |
 
 `buildspec.yml` is owned by DevOps — do not modify it from app code.
@@ -153,6 +155,21 @@ Notes:
 - `npm ci` triggers the `prepare` script, so the library is built during install; the explicit **Build library** step makes a broken package fail the PR loudly.
 - `dist/` is excluded from lint (`eslint.config.mjs`) and typecheck (`tsconfig.json`), so generated output never trips CI.
 - Concurrency cancels superseded **PR** runs to save minutes.
+
+---
+
+## Releasing the library
+
+`.github/workflows/release.yml` (named **Release**) creates every release tag. It runs on a push to `main` that changes `package.json`:
+
+1. **`check`** reads the version from `package.json` and stops if `vX.Y.Z` is already tagged, so a dependency change that touches `package.json` releases nothing.
+2. **`release`** runs `npm ci --ignore-scripts` and `npm run build:lib` (tsup and its three checks). It then makes one commit on a detached `HEAD`, with `dist/` added and the `prepare` script deleted, tags that commit `vX.Y.Z`, and pushes only the tag. `main` never sees the commit.
+
+To release, merge a PR that bumps `package.json` and `ATOMS_VERSION` and adds the `src/release/changelog.ts` entry. The tag appears a few minutes after the merge. Then write the GitHub release notes on that tag.
+
+- **Don't tag by hand.** A hand-made tag points at a commit without `dist/`, so every app that resolves to it builds the library on install again.
+- **A failed build tags nothing.** Re-run the job if the failure was transient. If the code needs a fix, merge the fix with a new patch version.
+- **The job needs `contents: write`**, which the workflow requests. If a tag ruleset ever restricts who can create `v*` tags, let GitHub Actions through, or the push is refused.
 
 ---
 
@@ -341,7 +358,8 @@ open http://localhost:3000
 | Symptom | Likely cause | Fix |
 | ------- | ------------ | --- |
 | CI fails at "Check generated data is up to date" | `data/*.json` not regenerated after a component/token change | `npm run generate` and commit the result |
-| Consumer install fails: `Cannot find module './dist/index.mjs'` | `prepare` did not run (e.g. `--ignore-scripts` on the consumer) or devDeps unavailable to build | Reinstall without `--ignore-scripts`; ensure tsup/typescript install so `prepare` can build `dist/` |
+| Consumer install fails: `Cannot find module './dist/index.mjs'` | The install resolved to a branch, a commit or a hand-made tag rather than a release tag, and `prepare` did not run (e.g. `--ignore-scripts`) or could not build | Pin to a release with `#semver:^X.Y.Z`. To try an unreleased commit, install without `--ignore-scripts` so `prepare` builds `dist/` |
+| Consumer install takes minutes, or runs out of memory on a 3 GB machine | The install resolved to a tag older than `v4.6.1`, or to a branch or commit, so the library builds on install | Move to `#semver:^4.6.1` or later and update the lockfile |
 | Consumer `import { X } from "@neofloai/atoms"` has no export | Component not re-exported from `src/index.ts`, or stale install | Add the export, then reinstall the package in the consumer |
 | Docker build fails in `deps` stage running tsup | `prepare` fired without source present | Keep `npm ci --ignore-scripts` in the `deps` stage |
 | MCP returns data but `/api/health` shows `version: "unknown"` | Image built without `APP_VERSION` | Pass `--build-arg APP_VERSION=...` |

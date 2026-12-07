@@ -31,7 +31,7 @@ npm install github:neofloai/atoms#semver:^${release.current}
 # Exactly one release, nothing else
 npm install github:neofloai/atoms#semver:${release.current}
 
-# A specific commit — for reproducing a build, not for staying current
+# A specific commit — builds the library on install; for trying a fix
 npm install github:neofloai/atoms#1a2b3c4`;
 
 const versionCommand = `npm ls @neofloai/atoms --depth=0`;
@@ -74,7 +74,6 @@ import { ShieldCheckIcon } from '@neofloai/atoms/icons';`;
 const deploymentDocker = `# Alpine- and slim-based images have no git binary
 RUN apk add --no-cache git
 
-# Do NOT add --ignore-scripts here — it skips the library build
 RUN npm ci`;
 
 export default function InstallationPage() {
@@ -175,21 +174,21 @@ export default function InstallationPage() {
               Deployment
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              No tokens or secrets are involved. But a git install builds the
-              library on whatever machine installs it, so your build image
-              needs two things it may not have:
+              No tokens or secrets are involved. A release tag carries the
+              built library, so installing one runs no build. Your build image
+              needs one thing it may not have, a git binary:
             </Typography>
           </Stack>
           <CodeBlock>{deploymentDocker}</CodeBlock>
           <Typography variant="body2" color="text.secondary">
-            Both of these work fine on a developer laptop, which is why
-            they&apos;re easy to miss until CI fails.{' '}
-            <code>node:*-alpine</code> and <code>node:*-slim</code> ship no
-            git binary, and <code>--ignore-scripts</code> skips the{' '}
-            <code>prepare</code> script that builds <code>dist/</code> —
-            producing <code>Cannot find module &apos;./dist/index.mjs&apos;</code>{' '}
-            at runtime. Budget build time too: the install pulls a full
-            dependency tree and runs a build.
+            npm and pnpm resolve the <code>#semver:</code> range by listing
+            the repo&apos;s tags with git, and <code>node:*-alpine</code> and{' '}
+            <code>node:*-slim</code> ship no git binary. A developer laptop
+            usually has one, which is why this is easy to miss until CI fails. Pin to a
+            release, not a branch or a bare commit: those have no built{' '}
+            <code>dist/</code>, so the install fetches the library&apos;s
+            whole development toolchain and builds it, which takes minutes
+            and more than 3 GB of memory.
           </Typography>
         </Stack>
 

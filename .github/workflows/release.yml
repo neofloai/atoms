@@ -1,0 +1,96 @@
+name: Release
+
+# Tags a release when its version bump lands on main, and makes the tag
+# carry the built library.
+#
+# Apps install Atoms from this repo with a `#semver:` range, which resolves
+# against release tags. `main` never carries `dist/`, so installing a plain
+# commit compiles the library on the app's machine through the `prepare`
+# script: it installs this repo's whole dev toolchain and runs tsup, which
+# takes minutes and more than 3 GB of memory on every install. A release tag
+# points instead at one extra commit on top of the merge, which adds the
+# built `dist/` and drops `prepare`. An app installing a release downloads
+# the finished files and runs nothing.
+#
+# That commit exists only under its tag. Nothing is pushed to `main`.
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+
+# Two merges in quick succession release one after the other, never at once.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # A change to package.json that is not a version bump (a dependency, a
+  # script) finds its tag already there, and nothing else runs.
+  check:
+    name: Find the version to release
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      exists: ${{ steps.version.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version and look for its tag
+        id: version
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "$tag is already tagged; nothing to release."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    name: Build and tag ${{ needs.check.outputs.tag }}
+    needs: check
+    if: needs.check.outputs.exists == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # --ignore-scripts keeps `prepare` from building here too; the next
+      # step builds once, in the open.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # tsup, then the icon, dev-mark and tree-shake checks. If any fails,
+      # the version stays untagged; re-run this job once it is fixed.
+      - name: Build library
+        run: npm run build:lib
+
+      # Without `prepare`, npm and pnpm treat the tagged commit as ready to
+      # use: they copy `dist/` and `bin/` (the package's `files`) and install
+      # none of this repo's dev dependencies.
+      - name: Commit the build and tag it
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          source=$(git rev-parse --short HEAD)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --detach
+          npm pkg delete scripts.prepare
+          git add --force dist
+          git add package.json
+          git commit --quiet -m "release: $TAG, built from $source"
+          git tag "$TAG"
+          git push origin "refs/tags/$TAG"
+          echo "Tagged $TAG at $(git rev-parse --short HEAD), built from $source."
