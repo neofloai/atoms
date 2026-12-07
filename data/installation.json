@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-11-27T13:39:34.099Z",
+  "generatedAt": "2026-12-07T09:54:11.679Z",
   "packageName": "@neofloai/atoms",
   "repo": "neofloai/atoms",
   "shared": [
     {
       "title": "Install from the public GitHub repo",
-      "body": "neofloai/atoms is a public repository, so this needs no registry, no token, and no .npmrc. Anyone can install it. The #semver: range resolves against release tags -- 4.6.0 is current:",
-      "code": "npm install github:neofloai/atoms#semver:^4.6.0",
+      "body": "neofloai/atoms is a public repository, so this needs no registry, no token, and no .npmrc. Anyone can install it. The #semver: range resolves against release tags -- 4.6.1 is current:",
+      "code": "npm install github:neofloai/atoms#semver:^4.6.1",
       "language": "bash"
     },
     {
       "title": "Pin what you install",
-      "body": "A bare install tracks the default branch, so the code can change under you between installs. Pin to a semver range instead and npm resolves it against the release tags. 4.6.0 is current; a range on the major picks up patches and minors without a package.json edit, and crossing a major stays deliberate.",
-      "code": "# Recommended -- resolves against release tags\nnpm install github:neofloai/atoms#semver:^4.6.0\n\n# Exactly one release, nothing else\nnpm install github:neofloai/atoms#semver:4.6.0\n\n# A specific commit -- for reproducing a build, not for staying current\nnpm install github:neofloai/atoms#1a2b3c4",
+      "body": "A bare install tracks the default branch, so the code can change under you between installs. Pin to a semver range instead and npm resolves it against the release tags. 4.6.1 is current; a range on the major picks up patches and minors without a package.json edit, and crossing a major stays deliberate.",
+      "code": "# Recommended -- resolves against release tags\nnpm install github:neofloai/atoms#semver:^4.6.1\n\n# Exactly one release, nothing else\nnpm install github:neofloai/atoms#semver:4.6.1\n\n# A specific commit -- builds the library on install; for trying a fix\nnpm install github:neofloai/atoms#1a2b3c4",
       "language": "bash"
     },
     {
@@ -23,8 +23,8 @@
     },
     {
       "title": "CI and Docker builds",
-      "body": "No tokens or secrets are involved, but a git install builds the library on whatever machine installs it, and that needs two things your build image may not have. First, a git binary: node:*-alpine and node:*-slim do not ship one, so install it. Second, npm ci must run WITHOUT --ignore-scripts -- the prepare script is what builds dist/, and skipping it produces \"Cannot find module ./dist/index.mjs\" at runtime. Both work fine on a developer laptop, which is why they are easy to miss until CI fails. Budget build time too: the install pulls the full dependency tree and runs a tsup build.",
-      "code": "# Alpine- and slim-based images have no git binary\nRUN apk add --no-cache git\n\n# Do NOT add --ignore-scripts here -- it skips the library build\nRUN npm ci",
+      "body": "No tokens or secrets are involved. A release tag carries the built library, so installing one runs no build, and --ignore-scripts is safe. Your build image needs one thing it may not have, a git binary: npm and pnpm resolve the #semver: range by listing the repo's tags with git, and node:*-alpine and node:*-slim do not ship one, so install it. A developer laptop usually has one, which is why this is easy to miss until CI fails. Pin to a release, not a branch or a bare commit: those carry no built dist/, so the install fetches the library's whole development toolchain and runs a tsup build, which takes minutes and more than 3 GB of memory. Releases before 4.6.1 build on install the same way.",
+      "code": "# Alpine- and slim-based images have no git binary\nRUN apk add --no-cache git\n\nRUN npm ci",
       "language": "bash"
     }
   ],
@@ -100,7 +100,7 @@
     "For a switch the user can operate, import useColorScheme from @neofloai/atoms -- it returns { mode, setMode } and the provider persists the choice. You do not need @mui/material for this. Note that mode is undefined on the first render, before the stored preference has been read, so render the space rather than a guess or the control flips after hydration.",
     "Do not call MUI's createTheme() or mount a second theme provider -- NeofloThemeProvider is the only theme. Style through tokens (@neofloai/atoms/tokens) or the sx prop's theme-aware keys (e.g. color: \"primary.main\"), never hardcoded hex or pixel values.",
     "Missing a variant or prop? Open a component-request or bug issue against the Atoms repo instead of locally wrapping or style-overriding the component -- local overrides drift between projects and stop tracking design system changes.",
-    "Atoms 4.6.0 is the current release. Install by range (#semver:^4.6.0) rather than bare -- a bare install tracks the default branch and can change between installs without a version to explain what moved.",
+    "Atoms 4.6.1 is the current release. Install by range (#semver:^4.6.1) rather than bare -- a bare install tracks the default branch and can change between installs without a version to explain what moved.",
     "npm update @neofloai/atoms advances a #semver: range automatically for patch and minor releases; crossing a major (^1.0.0 -> ^2.0.0) stays a deliberate package.json edit. A commit-pinned or branch-tracking install only moves when you change the ref yourself.",
     "Read the installed version with npm ls @neofloai/atoms --depth=0, or from ATOMS_VERSION exported by the package -- never from the dependency line in your own package.json, which for a git install is a ref or a range and not a version.",
     "The changelog is on the docs site and served by the MCP check_version tool. Read it before taking a new major -- the release notes carry the migration steps, and there is nowhere else they are written down."

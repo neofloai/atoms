@@ -8,6 +8,14 @@ import { createMockAdapter } from '@/src/chat/mock';
 /** The composer's textarea. It moves from the welcome to the dock on the first send, so query it fresh. */
 const composerInput = () => screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
 
+/**
+ * How long to wait for a whole mock answer to finish streaming, for the
+ * controls that only appear once it has. Locally that takes about 3s; on
+ * CI's slower runners 4s was not enough. Stays under the 15s `testTimeout`
+ * in vitest.config.ts.
+ */
+const WHOLE_ANSWER_MS = 10_000;
+
 function renderChat(props: Partial<React.ComponentProps<typeof AgenticChat>> = {}) {
   const adapter = props.adapter ?? createMockAdapter({ latency: 0, speed: 0 });
   return render(
@@ -94,7 +102,7 @@ describe('<AgenticChat>', () => {
     renderChat();
     fireEvent.change(await screen.findByRole('textbox', { name: 'Message' }), { target: { value: 'hello there' } });
     fireEvent.keyDown(composerInput(), { key: 'Enter' });
-    const again = await screen.findByRole('button', { name: 'Ask again' }, { timeout: 4000 });
+    const again = await screen.findByRole('button', { name: 'Ask again' }, { timeout: WHOLE_ANSWER_MS });
     expect(screen.getByText('just now')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Good response' })).toBeNull();
     fireEvent.click(again);
@@ -109,7 +117,7 @@ describe('<AgenticChat>', () => {
     });
     fireEvent.change(await screen.findByRole('textbox', { name: 'Message' }), { target: { value: 'hello there' } });
     fireEvent.keyDown(composerInput(), { key: 'Enter' });
-    const good = await screen.findByRole('button', { name: 'Good response' }, { timeout: 4000 });
+    const good = await screen.findByRole('button', { name: 'Good response' }, { timeout: WHOLE_ANSWER_MS });
     fireEvent.click(good);
     expect(onFeedback).toHaveBeenLastCalledWith(expect.objectContaining({ rating: 'good', messageId: expect.any(String) }));
     expect(await screen.findByText('Thanks for the feedback!')).toBeTruthy();
@@ -170,7 +178,9 @@ describe('<AgenticChat>', () => {
     fireEvent.change(await screen.findByRole('textbox', { name: 'Message' }), { target: { value: 'hello there' } });
     fireEvent.keyDown(composerInput(), { key: 'Enter' });
     // The backend names the chat when the first answer ends.
-    await waitFor(() => expect(onTitleChange).toHaveBeenLastCalledWith('Hello there', expect.any(String)), { timeout: 4000 });
+    await waitFor(() => expect(onTitleChange).toHaveBeenLastCalledWith('Hello there', expect.any(String)), {
+      timeout: WHOLE_ANSWER_MS,
+    });
   });
 
   it('shows a footer given as a function only where it asks to: here, under a conversation', async () => {

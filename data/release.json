@@ -1,11 +1,27 @@
 {
-  "generatedAt": "2026-11-27T13:39:34.099Z",
+  "generatedAt": "2026-12-07T09:54:11.679Z",
   "packageName": "@neofloai/atoms",
   "repo": "neofloai/atoms",
-  "current": "4.6.0",
-  "currentTag": "v4.6.0",
+  "current": "4.6.1",
+  "currentTag": "v4.6.1",
   "minimumSupported": "3.0.0",
   "releases": [
+    {
+      "version": "4.6.1",
+      "tag": "v4.6.1",
+      "date": "2026-12-07",
+      "headline": "Installing a release no longer builds Atoms. The release tag carries the built library, so an install downloads finished files instead of compiling them on your build machine.",
+      "summary": "A patch release; nothing in the package changed. Until now, every install of a release fetched Atoms' whole development toolchain and ran its build: over two minutes and more than 3 GB of memory, which stopped fitting a 3 GB CI machine once 4.5.0 added the redrawn chat. From this release on, the tag points at a commit that already contains `dist/`, so npm and pnpm copy it and run nothing.",
+      "changes": [
+        {
+          "kind": "changed",
+          "summary": "Installing a release runs no build. An install that resolves to 4.6.1 or later installs none of Atoms' dev dependencies and runs no `prepare` script, so `npm ci --ignore-scripts` works, and pnpm 10 no longer needs `@neofloai/atoms` in `onlyBuiltDependencies`. A branch or a bare commit still builds on install, as before."
+        }
+      ],
+      "migration": [
+        "Nothing has to change in code. A project on `#semver:^4.x` moves to this release when its lockfile next resolves Atoms, for example with `npm install github:neofloai/atoms#semver:^4.6.1`. A build machine that was sized up for the Atoms build can go back to its old size once the project is on 4.6.1."
+      ]
+    },
     {
       "version": "4.6.0",
       "tag": "v4.6.0",
@@ -992,8 +1008,8 @@
   "commands": {
     "readInstalled": "npm ls @neofloai/atoms --depth=0",
     "readInstalledFallback": "node -p \"require('./node_modules/@neofloai/atoms/package.json').version\"",
-    "upgrade": "npm install github:neofloai/atoms#semver:^4.6.0",
-    "pin": "npm install github:neofloai/atoms#semver:^4.6.0"
+    "upgrade": "npm install github:neofloai/atoms#semver:^4.6.1",
+    "pin": "npm install github:neofloai/atoms#semver:^4.6.1"
   },
   "keywords": [
     "changelog",

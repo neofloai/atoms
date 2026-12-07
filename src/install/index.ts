@@ -72,7 +72,7 @@ npm install github:neofloai/atoms#semver:^${ATOMS_VERSION}
 # Exactly one release, nothing else
 npm install github:neofloai/atoms#semver:${ATOMS_VERSION}
 
-# A specific commit -- for reproducing a build, not for staying current
+# A specific commit -- builds the library on install; for trying a fix
 npm install github:neofloai/atoms#1a2b3c4`,
     language: 'bash',
   },
@@ -90,11 +90,10 @@ import { ATOMS_VERSION } from '@neofloai/atoms';`,
   },
   {
     title: 'CI and Docker builds',
-    body: 'No tokens or secrets are involved, but a git install builds the library on whatever machine installs it, and that needs two things your build image may not have. First, a git binary: node:*-alpine and node:*-slim do not ship one, so install it. Second, npm ci must run WITHOUT --ignore-scripts -- the prepare script is what builds dist/, and skipping it produces "Cannot find module ./dist/index.mjs" at runtime. Both work fine on a developer laptop, which is why they are easy to miss until CI fails. Budget build time too: the install pulls the full dependency tree and runs a tsup build.',
+    body: 'No tokens or secrets are involved. A release tag carries the built library, so installing one runs no build, and --ignore-scripts is safe. Your build image needs one thing it may not have, a git binary: npm and pnpm resolve the #semver: range by listing the repo\'s tags with git, and node:*-alpine and node:*-slim do not ship one, so install it. A developer laptop usually has one, which is why this is easy to miss until CI fails. Pin to a release, not a branch or a bare commit: those carry no built dist/, so the install fetches the library\'s whole development toolchain and runs a tsup build, which takes minutes and more than 3 GB of memory. Releases before 4.6.1 build on install the same way.',
     code: `# Alpine- and slim-based images have no git binary
 RUN apk add --no-cache git
 
-# Do NOT add --ignore-scripts here -- it skips the library build
 RUN npm ci`,
     language: 'bash',
   },

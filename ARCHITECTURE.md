@@ -259,7 +259,7 @@ The root barrel never imports the chat. The chat's own dependencies (`react-mark
 The repo is public, so apps install straight from GitHub, pinned to a semver range over the release tags. No registry account or token is needed:
 
 ```bash
-npm install github:neofloai/atoms#semver:^4.3.0
+npm install github:neofloai/atoms#semver:^4.6.1
 ```
 
 ```mermaid
@@ -267,12 +267,13 @@ sequenceDiagram
   participant App as Product app
   participant GH as GitHub (neofloai/atoms)
   App->>GH: npm install, pinned to a semver range
-  GH-->>App: source at the newest matching release tag
-  App->>App: npm runs the package's prepare script (build:lib)
-  App->>App: dist/ is built locally and imported as @neofloai/atoms
+  GH-->>App: the newest matching release tag, dist/ already built
+  App->>App: dist/ is used as is and imported as @neofloai/atoms
 ```
 
-`dist/` is never committed. npm builds it on install through the `prepare` script, so an app always gets a build that matches the tagged source. This has two consequences. First, an app's build machine needs `git`, and must not run `npm ci --ignore-scripts`. Second, the string in an app's `package.json` is a git ref or a range, not a version. That second point is why the MCP server needs a version gate ([section 8](#8-the-mcp-endpoint-atoms-for-ai-editors)).
+`main` never carries `dist/`. When a version bump merges, the Release workflow (`.github/workflows/release.yml`) builds the library, commits `dist/` on top of the merge with the `prepare` script removed, and tags that commit. A release tag is therefore the tagged source plus its own build, and an app installing it runs nothing: none of this repo's dev dependencies, and no tsup. Anything that is not a release tag, such as a branch or a commit on `main`, still builds on install through `prepare`. That installs the whole dev toolchain and needs more than 3 GB of memory, so it is for trying an unreleased fix, not for an app's CI.
+
+Two consequences remain. First, an app's build machine needs `git`, to resolve the range against the tags. Second, the string in an app's `package.json` is a git ref or a range, not a version. That second point is why the MCP server needs a version gate ([section 8](#8-the-mcp-endpoint-atoms-for-ai-editors)).
 
 ### How it builds
 
@@ -596,7 +597,7 @@ Atoms is built largely with AI coding assistants, so the rules those assistants 
 | --- | --- | --- |
 | Built on MUI | Tied to MUI's major versions; Studio overrides depend on MUI's internal class names | MUI's behaviour, data grid and pickers would take far longer to build and maintain ourselves |
 | Emotion (runtime CSS-in-JS) | Some runtime styling cost in every app | It is MUI's default engine, so everything MUI ships works with it unchanged |
-| Install from GitHub | Apps need `git` at install; `dist` builds on install; the version is often unknown | No registry, no tokens, nothing to publish; the version gate covers the ambiguity |
+| Install from GitHub | Apps need `git` at install; release tags point at CI-made commits off `main`; the version is often unknown | No registry and no tokens; the version gate covers the ambiguity |
 | Theme provider includes Day.js | About 7.5 KB in every app, picker or not | `DatePicker` works anywhere with zero setup |
 | Icons named one by one for components | One line per new glyph in `glyphs.ts` | The alternative shipped about 5 MB of icons to every app |
 | No invented values | Motion is MUI's default; some designs wait on answers | Values in code with no designer behind them become permanent by accident |
