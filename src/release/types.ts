@@ -43,6 +43,14 @@ export interface Release {
   version: string;
   /** Git tag as published, e.g. `v1.0.0`. */
   tag: string;
+  /**
+   * A short lowercase phrase that names the release on GitHub, after the
+   * tag: `v4.6.0 — the chat opens without a jump`. The Release workflow
+   * reads it from the newest entry, so `scripts/generate.ts` fails when
+   * that entry has none. Entries from before the workflow published
+   * releases carry none.
+   */
+  title?: string;
   /** ISO date, `YYYY-MM-DD`. */
   date: string;
   /** One line for the nav and the search hit. */

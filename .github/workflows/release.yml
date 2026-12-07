@@ -1,7 +1,7 @@
 name: Release
 
-# Tags a release when its version bump lands on main, and makes the tag
-# carry the built library.
+# Tags a release when its version bump lands on main, makes the tag carry
+# the built library, and publishes the GitHub release from the changelog.
 #
 # Apps install Atoms from this repo with a `#semver:` range, which resolves
 # against release tags. `main` never carries `dist/`, so installing a plain
@@ -13,11 +13,19 @@ name: Release
 # the finished files and runs nothing.
 #
 # That commit exists only under its tag. Nothing is pushed to `main`.
+#
+# Every step checks before it acts, so a run that finds the version already
+# tagged and released does nothing. That makes it safe to run again: a
+# change to this file runs it, and so does "Run workflow" on main, which
+# finishes a release whose last step failed.
 
 on:
   push:
     branches: [main]
-    paths: [package.json]
+    paths:
+      - package.json
+      - .github/workflows/release.yml
+  workflow_dispatch:
 
 # Two merges in quick succession release one after the other, never at once.
 concurrency:
@@ -28,33 +36,45 @@ permissions:
   contents: read
 
 jobs:
-  # A change to package.json that is not a version bump (a dependency, a
-  # script) finds its tag already there, and nothing else runs.
+  # Finds what is missing for the version in package.json: the tag, the
+  # GitHub release, or neither. A change to package.json that is not a
+  # version bump (a dependency, a script) finds both, and nothing else runs.
   check:
     name: Find the version to release
+    # "Run workflow" offers any branch; only main is ever released.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
-      exists: ${{ steps.version.outputs.exists }}
+      tagged: ${{ steps.version.outputs.tagged }}
+      released: ${{ steps.version.outputs.released }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Read the version and look for its tag
+      - name: Read the version and look for its tag and release
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           tag="v$(node -p "require('./package.json').version")"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
-            echo "$tag is already tagged; nothing to release."
-            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$tag is already tagged."
+            echo "tagged=true" >> "$GITHUB_OUTPUT"
           else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "tagged=false" >> "$GITHUB_OUTPUT"
+          fi
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag already has a GitHub release."
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
           fi
 
   release:
     name: Build and tag ${{ needs.check.outputs.tag }}
     needs: check
-    if: needs.check.outputs.exists == 'false'
+    if: needs.check.outputs.tagged == 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -94,3 +114,30 @@ jobs:
           git tag "$TAG"
           git push origin "refs/tags/$TAG"
           echo "Tagged $TAG at $(git rev-parse --short HEAD), built from $source."
+
+  # Runs once the tag exists, whether this run made it or an earlier one did.
+  # The name and notes come from the version's changelog entry, through
+  # data/release.json, so GitHub says what the docs changelog says.
+  publish:
+    name: Publish the GitHub release for ${{ needs.check.outputs.tag }}
+    needs: [check, release]
+    if: >-
+      !cancelled()
+      && needs.check.outputs.released == 'false'
+      && (needs.release.result == 'success' || needs.release.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish the release from the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          version="${TAG#v}"
+          title=$(node scripts/release-notes.mjs "$version" --title)
+          node scripts/release-notes.mjs "$version" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "Published $title."

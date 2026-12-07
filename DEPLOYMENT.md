@@ -134,7 +134,7 @@ Two independent systems, with a clean split of responsibilities:
 | System | File | Responsibility |
 | ------ | ---- | -------------- |
 | **GitHub Actions** | `.github/workflows/ci.yml` | **CI only** — validate every PR / push to `main`. Never deploys. |
-| **GitHub Actions** | `.github/workflows/release.yml` | **Library release** — build the library and tag `vX.Y.Z` when a version bump merges. Never deploys. |
+| **GitHub Actions** | `.github/workflows/release.yml` | **Library release** — build the library, tag `vX.Y.Z` and publish its GitHub release when a version bump merges. Never deploys. |
 | **AWS CodeBuild** | `buildspec.yml` | **CD** — build the image, push to ECR, roll out ECS. |
 
 `buildspec.yml` is owned by DevOps — do not modify it from app code.
@@ -160,16 +160,17 @@ Notes:
 
 ## Releasing the library
 
-`.github/workflows/release.yml` (named **Release**) creates every release tag. It runs on a push to `main` that changes `package.json`:
+`.github/workflows/release.yml` (named **Release**) creates every release tag and GitHub release. It runs on a push to `main` that changes `package.json` or the workflow itself, and from **Run workflow** on `main`:
 
-1. **`check`** reads the version from `package.json` and stops if `vX.Y.Z` is already tagged, so a dependency change that touches `package.json` releases nothing.
-2. **`release`** runs `npm ci --ignore-scripts` and `npm run build:lib` (tsup and its three checks). It then makes one commit on a detached `HEAD`, with `dist/` added and the `prepare` script deleted, tags that commit `vX.Y.Z`, and pushes only the tag. `main` never sees the commit.
+1. **`check`** reads the version from `package.json` and looks for its tag and its GitHub release. When both exist it stops, so a dependency change that touches `package.json` releases nothing.
+2. **`release`** runs only when the tag is missing. It runs `npm ci --ignore-scripts` and `npm run build:lib` (tsup and its three checks), then makes one commit on a detached `HEAD`, with `dist/` added and the `prepare` script deleted, tags that commit `vX.Y.Z`, and pushes only the tag. `main` never sees the commit.
+3. **`publish`** runs when the GitHub release is missing and the tag exists. It names the release `vX.Y.Z — <title>` and writes its notes from the version's changelog entry, through `scripts/release-notes.mjs`: the headline, the summary, a section per kind of change, the migration steps and the install line.
 
-To release, merge a PR that bumps `package.json` and `ATOMS_VERSION` and adds the `src/release/changelog.ts` entry. The tag appears a few minutes after the merge. Then write the GitHub release notes on that tag.
+To release, merge a PR that bumps `package.json` and `ATOMS_VERSION` and adds the `src/release/changelog.ts` entry with its `title`, a short lowercase phrase such as `the chat opens without a jump`. `npm run generate` fails without one. The tag and the release appear a few minutes after the merge. Edit the notes on GitHub afterwards if they need more than the changelog says.
 
 - **Don't tag by hand.** A hand-made tag points at a commit without `dist/`, so every app that resolves to it builds the library on install again.
-- **A failed build tags nothing.** Re-run the job if the failure was transient. If the code needs a fix, merge the fix with a new patch version.
-- **The job needs `contents: write`**, which the workflow requests. If a tag ruleset ever restricts who can create `v*` tags, let GitHub Actions through, or the push is refused.
+- **A failed run is finished by running it again.** Every job checks before it acts, so **Run workflow** on `main` picks up where a failed run stopped: it builds and tags if the tag is missing, and publishes if only the release is. If the code needs a fix, merge the fix with a new patch version.
+- **The jobs need `contents: write`**, which the workflow requests. If a tag ruleset ever restricts who can create `v*` tags, let GitHub Actions through, or the push is refused.
 
 ---
 

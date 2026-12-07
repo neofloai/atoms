@@ -21,6 +21,7 @@ export const RELEASES: readonly Release[] = [
   {
     version: '4.6.1',
     tag: 'v4.6.1',
+    title: 'installing a release no longer builds Atoms',
     date: '2026-12-07',
     headline:
       'Installing a release no longer builds Atoms. The release tag carries the built library, so an install downloads finished files instead of compiling them on your build machine.',
