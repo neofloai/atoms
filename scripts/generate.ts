@@ -283,8 +283,30 @@ async function assertVersionsAgree(): Promise<void> {
   }
 }
 
+/**
+ * Fails the build when the newest changelog entry has no `title`.
+ *
+ * The Release workflow publishes the GitHub release when a version bump
+ * merges, and names it `v<version> — <title>` from this entry. Without a
+ * title it would have to make one up, so the gap is caught here, in the
+ * pull request, rather than after the merge.
+ */
+function assertNewestReleaseHasTitle(): void {
+  const newest = release.releases[0];
+  if (!newest?.title?.trim()) {
+    throw new Error(
+      [
+        `the newest changelog entry (${newest?.version ?? 'none'}) has no title.`,
+        'Add a short lowercase phrase as `title` in src/release/changelog.ts;',
+        "the Release workflow names the GitHub release from it, e.g. 'the chat opens without a jump'.",
+      ].join('\n')
+    );
+  }
+}
+
 async function main(): Promise<void> {
   await assertVersionsAgree();
+  assertNewestReleaseHasTitle();
 
   const components: Omit<ComponentManifest, 'generatedAt'> = {
     components: await collectComponents(),

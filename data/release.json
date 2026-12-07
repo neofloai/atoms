@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T09:54:11.679Z",
+  "generatedAt": "2026-12-07T13:19:30.998Z",
   "packageName": "@neofloai/atoms",
   "repo": "neofloai/atoms",
   "current": "4.6.1",
@@ -9,6 +9,7 @@
     {
       "version": "4.6.1",
       "tag": "v4.6.1",
+      "title": "installing a release no longer builds Atoms",
       "date": "2026-12-07",
       "headline": "Installing a release no longer builds Atoms. The release tag carries the built library, so an install downloads finished files instead of compiling them on your build machine.",
       "summary": "A patch release; nothing in the package changed. Until now, every install of a release fetched Atoms' whole development toolchain and ran its build: over two minutes and more than 3 GB of memory, which stopped fitting a 3 GB CI machine once 4.5.0 added the redrawn chat. From this release on, the tag points at a commit that already contains `dist/`, so npm and pnpm copy it and run nothing.",
