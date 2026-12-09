@@ -50,12 +50,12 @@ export function useReportIssue(details: ReportIssueDetails): UseReportIssueResul
       return;
     }
     setLoading(true);
-    void openReportIssue(latest.current).then((opened) => {
+    void openReportIssue(latest.current).then((result) => {
       setLoading(false);
-      if (!opened) {
-        unavailable.current = true;
-        openPortalForm();
-      }
+      if (result === 'opened') return;
+      // Only a widget that cannot load is given up on; signing is tried again.
+      unavailable.current = result === 'unavailable';
+      openPortalForm();
     });
   }, []);
 

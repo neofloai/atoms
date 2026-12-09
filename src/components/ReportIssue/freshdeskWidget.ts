@@ -1,4 +1,4 @@
-import type { ReportIssueDetails } from './ReportIssue.types';
+import type { ReportIssueDetails, ReportIssueSignedIdentity } from './ReportIssue.types';
 
 /**
  * Neoflo's support desk. One Freshdesk widget serves every app, so these
@@ -25,7 +25,9 @@ const LOAD_TIMEOUT_MS = 10_000;
 
 /** The part of Freshdesk's `fdWidget` global this component calls. */
 interface FreshdeskWidget {
-  init: (config: { token: string; host: string; widgetId: string }) => void;
+  init: (config: { token: string; host: string; widgetId: string; jwtAuthToken?: string }) => void;
+  /** Signs the widget's user in again with a fresh token. */
+  authenticate?: (jwtAuthToken: string) => void;
   on: (event: string, listener: () => void) => void;
   hide: () => void;
   show: () => void;
@@ -39,12 +41,14 @@ declare global {
 }
 
 let widget: Promise<FreshdeskWidget> | null = null;
+/** The token the widget was started with, so a later one is sent only when it differs. */
+let startedWith: string | undefined;
 
 /**
  * Loads Freshdesk's script once per page and resolves when the widget is
  * ready, with its own launcher bubble hidden: the app's button is the way in.
  */
-function loadWidget(): Promise<FreshdeskWidget> {
+function loadWidget(jwtAuthToken?: string): Promise<FreshdeskWidget> {
   widget ??= new Promise<FreshdeskWidget>((resolve, reject) => {
     // The host app embedded Freshdesk's snippet itself: use its widget.
     if (window.fdWidget) {
@@ -76,7 +80,13 @@ function loadWidget(): Promise<FreshdeskWidget> {
       });
       // Closing the form brings Freshdesk's launcher back; keep it hidden.
       loaded.on('widget:closed', () => loaded.hide());
-      loaded.init({ token: TOKEN, host: HOST, widgetId: WIDGET_ID });
+      startedWith = jwtAuthToken;
+      loaded.init({
+        token: TOKEN,
+        host: HOST,
+        widgetId: WIDGET_ID,
+        ...(jwtAuthToken ? { jwtAuthToken } : {}),
+      });
     };
     document.head.appendChild(script);
   });
@@ -91,13 +101,27 @@ export function openPortalForm(): void {
 /**
  * Opens the report form with everything the app already knows filled in
  * and out of sight, so the user types a subject and a description only.
- * Resolves `false` when the widget could not be used — a blocked script,
- * a timeout — so the caller can fall back to the portal.
+ * Resolves `'unsigned'` when the backend would not sign the user, which a
+ * later press may get past, and `'unavailable'` when the widget itself
+ * could not be used — a blocked script, a timeout. Either way the caller
+ * falls back to the portal.
  */
-export async function openReportIssue(details: ReportIssueDetails): Promise<boolean> {
+export async function openReportIssue(
+  details: ReportIssueDetails
+): Promise<'opened' | 'unsigned' | 'unavailable'> {
   const { user, application, tenantId, page = window.location.pathname } = details;
+  let identity: ReportIssueSignedIdentity | undefined;
   try {
-    const loaded = await loadWidget();
+    // A fresh one per report: the stamp is only good for a ticket raised soon after.
+    identity = details.getSignedIdentity ? await details.getSignedIdentity() : undefined;
+  } catch {
+    return 'unsigned';
+  }
+  try {
+    const loaded = await loadWidget(identity?.token);
+    if (identity && identity.token !== startedWith) {
+      loaded.authenticate?.(identity.token);
+    }
     loaded.ticket('prefill_ticket_form', {
       formId: FORM_ID,
       name: user.name ?? user.email,
@@ -106,6 +130,7 @@ export async function openReportIssue(details: ReportIssueDetails): Promise<bool
         cf_application: application,
         ...(tenantId ? { cf_tenant_id: tenantId } : {}),
         cf_screen: page,
+        ...(identity ? { cf_identity_stamp: identity.stamp } : {}),
       },
     });
     loaded.ticket('hide_fields', { formId: FORM_ID, fields: HIDDEN_FIELDS });
@@ -113,8 +138,8 @@ export async function openReportIssue(details: ReportIssueDetails): Promise<bool
     loaded.ticket('disable_fields', { formId: FORM_ID, fields: ['requester'] });
     loaded.show();
     loaded.ticket('open_ticket_form', { formId: FORM_ID });
-    return true;
+    return 'opened';
   } catch {
-    return false;
+    return 'unavailable';
   }
 }

@@ -659,6 +659,7 @@ export type {
   ReportIssueDetails,
   ReportIssueLabels,
   ReportIssueProps,
+  ReportIssueSignedIdentity,
   ReportIssueUser,
   UseReportIssueResult,
 } from './components/ReportIssue';

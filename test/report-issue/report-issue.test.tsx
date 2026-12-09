@@ -8,7 +8,10 @@ const FORM_ID = 1120000110172;
 type Listener = () => void;
 
 /** Stands in for Freshdesk's script: defines `fdWidget` and reports itself loaded. */
-function fakeFreshdesk(): { ticket: ReturnType<typeof vi.fn>; hide: ReturnType<typeof vi.fn> } {
+function fakeFreshdesk(): Record<
+  'init' | 'on' | 'hide' | 'show' | 'ticket' | 'authenticate',
+  ReturnType<typeof vi.fn>
+> {
   const listeners = new Map<string, Listener>();
   const fd = {
     init: vi.fn(() => listeners.get('widget:loaded')?.()),
@@ -16,6 +19,7 @@ function fakeFreshdesk(): { ticket: ReturnType<typeof vi.fn>; hide: ReturnType<t
     hide: vi.fn(),
     show: vi.fn(),
     ticket: vi.fn(),
+    authenticate: vi.fn(),
   };
   window.fdWidget = fd;
   return fd;
@@ -25,7 +29,11 @@ function scripts(): HTMLScriptElement[] {
   return [...document.head.querySelectorAll<HTMLScriptElement>('script#Freshdesk-js-sdk')];
 }
 
-async function renderReportIssue(): Promise<void> {
+type SignedIdentity = { token: string; stamp: string };
+
+async function renderReportIssue(
+  getSignedIdentity?: () => Promise<SignedIdentity>
+): Promise<void> {
   // A fresh module per test: the loader keeps the widget for the page's life.
   vi.resetModules();
   const { ReportIssue } = await import('@/src/components/ReportIssue');
@@ -36,6 +44,7 @@ async function renderReportIssue(): Promise<void> {
         application="Collections"
         tenantId="tenant-1"
         page="/invoices"
+        getSignedIdentity={getSignedIdentity}
       />
     </NeofloThemeProvider>
   );
@@ -131,6 +140,60 @@ describe('ReportIssue', () => {
     scripts()[0].onload?.(new Event('load'));
 
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+  });
+
+  it('starts the widget signed in and sends the stamp with the report', async () => {
+    const getSignedIdentity = vi
+      .fn<() => Promise<SignedIdentity>>()
+      .mockResolvedValueOnce({ token: 'token-1', stamp: 'stamp-1' })
+      .mockResolvedValueOnce({ token: 'token-2', stamp: 'stamp-2' });
+    await renderReportIssue(getSignedIdentity);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue' }));
+    await waitFor(() => expect(scripts()).toHaveLength(1));
+    const fd = fakeFreshdesk();
+    scripts()[0].onload?.(new Event('load'));
+
+    await waitFor(() =>
+      expect(fd.ticket).toHaveBeenCalledWith('open_ticket_form', { formId: FORM_ID })
+    );
+    expect(fd.init).toHaveBeenCalledWith(expect.objectContaining({ jwtAuthToken: 'token-1' }));
+    expect(fd.authenticate).not.toHaveBeenCalled();
+    expect(fd.ticket).toHaveBeenCalledWith(
+      'prefill_ticket_form',
+      expect.objectContaining({
+        customFields: expect.objectContaining({ cf_identity_stamp: 'stamp-1' }),
+      })
+    );
+
+    // A later report signs in again with its own token and stamp.
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue' }));
+    await waitFor(() => expect(fd.authenticate).toHaveBeenCalledWith('token-2'));
+    expect(fd.ticket).toHaveBeenCalledWith(
+      'prefill_ticket_form',
+      expect.objectContaining({
+        customFields: expect.objectContaining({ cf_identity_stamp: 'stamp-2' }),
+      })
+    );
+  });
+
+  it('opens the portal form when the backend will not sign the user', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const getSignedIdentity = vi
+      .fn<() => Promise<SignedIdentity>>()
+      .mockRejectedValueOnce(new Error('503'))
+      .mockResolvedValueOnce({ token: 'token-1', stamp: 'stamp-1' });
+    await renderReportIssue(getSignedIdentity);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue' }));
+
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    expect(scripts()).toHaveLength(0);
+
+    // One refusal is not final: the next press asks again and loads the widget.
+    fireEvent.click(screen.getByRole('button', { name: 'Report an issue' }));
+    await waitFor(() => expect(scripts()).toHaveLength(1));
+    expect(open).toHaveBeenCalledTimes(1);
   });
 
   it('links My issues to the portal ticket list in a new tab', async () => {

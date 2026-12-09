@@ -11,6 +11,20 @@ export interface ReportIssueUser {
   readonly name?: string;
 }
 
+/**
+ * Proof, from the app's backend, of who is reporting. The browser only
+ * carries it: both parts are signed with keys the browser never sees.
+ */
+export interface ReportIssueSignedIdentity {
+  /** Lets the widget open: Freshdesk refuses anyone without one. */
+  readonly token: string;
+  /**
+   * The user's address and tenant, signed. It travels on the ticket, and the
+   * backend writes the signed values over whatever the form submitted.
+   */
+  readonly stamp: string;
+}
+
 /** What a report carries besides the words the user types. */
 export interface ReportIssueDetails {
   /** The signed-in user. Their address is sent, never asked for. */
@@ -26,6 +40,16 @@ export interface ReportIssueDetails {
    * @default window.location.pathname
    */
   page?: string;
+  /**
+   * Asks the app's backend to sign the user in to the report form — UMS
+   * `POST /support/issue-token`, sent with the user's session and tenant.
+   * Called on every press. If it rejects, the portal's own form opens
+   * instead, where the user signs in.
+   *
+   * Without it the form opens for anyone and the ticket's address and tenant
+   * are whatever the browser sent.
+   */
+  getSignedIdentity?: () => Promise<ReportIssueSignedIdentity>;
 }
 
 /** The words the component draws itself, for an app that is not in English. */
