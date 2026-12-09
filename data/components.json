@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-26T11:49:37.971Z",
+  "generatedAt": "2026-12-09T09:44:42.462Z",
   "components": [
     {
       "name": "Accordion",
@@ -3614,6 +3614,110 @@
       ]
     },
     {
+      "name": "ReportIssue",
+      "category": "Feedback",
+      "tagline": "The one way a user reports a problem from any Neoflo app and finds their reports again — a button that opens the support form over the page with the user, app, tenant and screen already filled in, and a My issues link to the support portal.",
+      "keywords": [
+        "report an issue",
+        "report issue",
+        "report a bug",
+        "bug report",
+        "feedback",
+        "support",
+        "support ticket",
+        "raise a ticket",
+        "help desk",
+        "helpdesk",
+        "freshdesk",
+        "my issues",
+        "my tickets",
+        "contact support"
+      ],
+      "props": [
+        {
+          "name": "user",
+          "type": "{ email: string; name?: string }",
+          "default": "—",
+          "description": "Required. The signed-in user. The address becomes the ticket's requester — it is sent, never asked for — and is what lets the user find the ticket under My issues."
+        },
+        {
+          "name": "application",
+          "type": "string",
+          "default": "—",
+          "description": "Required. The app the report comes from — `Collections`, `Invoice P2P`. Support sees it on the ticket."
+        },
+        {
+          "name": "tenantId",
+          "type": "string",
+          "default": "—",
+          "description": "The tenant the user is working in. Support sees it on the ticket."
+        },
+        {
+          "name": "page",
+          "type": "string",
+          "default": "window.location.pathname",
+          "description": "The screen the user is on. Keep it to a path: a query string can carry personal data."
+        },
+        {
+          "name": "showMyIssues",
+          "type": "boolean",
+          "default": "true",
+          "description": "The My issues link beside the button. It opens the support portal's ticket list in a new tab, where the user signs in once."
+        },
+        {
+          "name": "size",
+          "type": "'sm' | 'md' | 'lg' | 'xl'",
+          "default": "'md'",
+          "description": "Control height of the button, as on `Button`."
+        },
+        {
+          "name": "labels",
+          "type": "Partial<{ report, myIssues }>",
+          "default": "—",
+          "description": "Replaces the words the component draws itself. Any subset; the rest stay English."
+        },
+        {
+          "name": "ref",
+          "type": "Ref<HTMLButtonElement>",
+          "default": "—",
+          "description": "Forwarded to the button."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Button and My issues",
+          "description": "Pass what the app already knows. The user types a subject and a description; everything else rides along out of sight.",
+          "code": "import { ReportIssue } from \"@neofloai/atoms\";\n\n<ReportIssue\n  user={{ email: \"john.doe@neo.com\", name: \"John Doe\" }}\n  application=\"Collections\"\n  tenantId={tenant.id}\n/>"
+        },
+        {
+          "title": "A row in the account menu",
+          "description": "`useReportIssue` opens the same form from a control of your own. `open` is stable, and `loading` is true until the form is on screen.",
+          "code": "import { AccountMenu, MenuItem, useReportIssue } from \"@neofloai/atoms\";\nimport { BugIcon } from \"@neofloai/atoms/icons\";\n\nconst { open } = useReportIssue({ user, application: \"Collections\", tenantId });\n\n<AccountMenu user={user} onSignOut={signOut}>\n  <MenuItem onClick={open}>\n    <BugIcon size={16} />\n    Report an issue\n  </MenuItem>\n</AccountMenu>"
+        },
+        {
+          "title": "The button alone",
+          "code": "<ReportIssue user={user} application=\"Invoice P2P\" showMyIssues={false} />"
+        }
+      ],
+      "dos": [
+        "Pass the signed-in user's address as `user.email` — it is the only thing that ties the ticket to them under My issues",
+        "Pass the same `application` name everywhere in one app, so support can filter by it",
+        "Use `useReportIssue` when the trigger is a `MenuItem` or another control of your own",
+        "Mount it once per screen — one help menu, one footer — rather than beside every error"
+      ],
+      "donts": [
+        "Don't embed Freshdesk's widget script yourself — this component loads it once and hides its launcher bubble",
+        "Don't pass a URL with a query string as `page` — a path is enough, and a query can carry personal data",
+        "Don't build a second report form for one app — every app reports through this one",
+        "Don't render it for a signed-out visitor — there is no address to raise the ticket under"
+      ],
+      "relatedComponents": [
+        "AccountMenu",
+        "Button",
+        "Link"
+      ]
+    },
+    {
       "name": "Select",
       "category": "Inputs",
       "tagline": "Dropdown field with the same static label and validation statuses as TextField, built on MUI Select.",
@@ -6006,6 +6110,7 @@
     "NeofloThemeProvider",
     "Radio",
     "RadioGroup",
+    "ReportIssue",
     "Select",
     "Skeleton",
     "Slide",

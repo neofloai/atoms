@@ -648,6 +648,22 @@ export type {
 } from './components/WorkspaceSwitcher';
 
 /**
+ * How a user reports a problem from any Neoflo app and finds their
+ * reports again. `ReportIssue` is a button that opens the shared support
+ * form with the user, app, tenant and screen already filled in, and a
+ * link to the user's own tickets; `useReportIssue` opens the same form
+ * from a control of your own, such as a row in the `AccountMenu`.
+ */
+export { ReportIssue, useReportIssue } from './components/ReportIssue';
+export type {
+  ReportIssueDetails,
+  ReportIssueLabels,
+  ReportIssueProps,
+  ReportIssueUser,
+  UseReportIssueResult,
+} from './components/ReportIssue';
+
+/**
  * The table family — seven pieces that only make sense together, so they
  * ship together the way the dialog's five do.
  *
