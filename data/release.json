@@ -1,11 +1,86 @@
 {
-  "generatedAt": "2026-12-07T13:19:30.998Z",
+  "generatedAt": "2026-12-11T13:43:36.739Z",
   "packageName": "@neofloai/atoms",
   "repo": "neofloai/atoms",
-  "current": "4.6.1",
-  "currentTag": "v4.6.1",
+  "current": "4.7.0",
+  "currentTag": "v4.7.0",
   "minimumSupported": "3.0.0",
   "releases": [
+    {
+      "version": "4.7.0",
+      "tag": "v4.7.0",
+      "title": "feedback forms you configure",
+      "date": "2026-12-11",
+      "headline": "Thumbs up and thumbs down ask what you choose. `turnActions.feedbackForms` gives either thumb a form in a dialog (radios, a select, checkboxes, text and files) or sends it at once, and `FeedbackDialog` is the same dialog for thumbs you draw yourself.",
+      "summary": "A minor release; nothing is removed or renamed. The dialog under each answer becomes a form the app lists the fields of, files included under the app's own rules, and the composer's attachments take the same rules. Two things an app can see change: the thumbs-down dialog now waits for `onFeedback` and keeps its answers when it fails, and a file the composer refuses for both its type and its size is reported for its type.",
+      "changes": [
+        {
+          "kind": "added",
+          "summary": "`turnActions.feedbackForms: { good?, bad? }`. Each takes a form, or `false` to send at once. A form lists its fields in order: `radio`, `select`, `checkboxes`, `text` (with `maxLength` and a counter) and `files`, each with an `id` and an optional `required`. `onFeedback` receives the answers as `answers`, by field id. Left out, thumbs up sends at once and thumbs down shows the 4.6 dialog, and `issueType` and `details` are still filled from the fields with those ids.",
+          "scope": [
+            "TurnActions",
+            "AgenticChat",
+            "TurnFeedback"
+          ]
+        },
+        {
+          "kind": "added",
+          "summary": "Files on feedback. A `files` field takes `accept`, `maxFiles` (default 5), `maxSize`, `maxTotalSize` and a `validate` of the app's own, from the picker, a drop or a paste. Without `upload`, `onFeedback` gets the `File` objects as `files`; with `upload`, each file uploads as it is added and arrives as `attachments`, and `discard` is called for an uploaded file that won't be sent.",
+          "scope": [
+            "TurnFeedback",
+            "FeedbackDialog"
+          ]
+        },
+        {
+          "kind": "added",
+          "summary": "`FeedbackDialog` and its types (`FeedbackForm`, `FeedbackField`, `FeedbackValues` and the field types) from `@neofloai/atoms/chat`: the same dialog, for thumbs in `turnActions.extra` or on a screen of the app's own. Outside a `ChatProvider` it uses the default labels.",
+          "scope": [
+            "FeedbackDialog"
+          ]
+        },
+        {
+          "kind": "added",
+          "summary": "The composer's `attachments` take `maxTotalSize` and `validate` too, and `checkFiles` in `/chat/core` runs the same checks for a composer or dialog of the app's own. `AddAttachmentsResult.rejected` gains a `code` and the `limit` broken; `reason` stays.",
+          "scope": [
+            "AgenticChat",
+            "ChatComposer",
+            "checkFiles",
+            "AttachmentOptions"
+          ]
+        },
+        {
+          "kind": "added",
+          "summary": "Labels: `filesTooMany`, `fileWrongType`, `fileTooLarge` and `filesTooLarge` for refused files, in the composer and the dialog, and `feedbackGoodDialogTitle`, `feedbackDropHere` and `feedbackAttachHint` for the dialog. Their English is the composer's text until now.",
+          "scope": [
+            "labels"
+          ]
+        },
+        {
+          "kind": "changed",
+          "summary": "The thumbs-down dialog waits for `onFeedback` before it closes. When it fails, the dialog stays open with its answers and says so, instead of closing and showing the failure toast, and the rating is remembered once it succeeds. A thumb with no dialog behaves as before.",
+          "scope": [
+            "TurnActions"
+          ]
+        },
+        {
+          "kind": "changed",
+          "summary": "The composer reports a file that is both the wrong type and too large as the wrong type, and its refusal messages come from the labels above.",
+          "scope": [
+            "ChatComposer"
+          ]
+        },
+        {
+          "kind": "changed",
+          "summary": "`useLabels()` returns the default labels outside a `ChatProvider` instead of throwing.",
+          "scope": [
+            "useLabels"
+          ]
+        }
+      ],
+      "migration": [
+        "Nothing has to change. To ask more, or less, pass `turnActions.feedbackForms`, and send the new `answers`, `files` or `attachments` from `onFeedback` to a backend that takes them. A project on `#semver:^4.x` moves to this release with `npm install github:neofloai/atoms#semver:^4.7.0`."
+      ]
+    },
     {
       "version": "4.6.1",
       "tag": "v4.6.1",
@@ -1009,8 +1084,8 @@
   "commands": {
     "readInstalled": "npm ls @neofloai/atoms --depth=0",
     "readInstalledFallback": "node -p \"require('./node_modules/@neofloai/atoms/package.json').version\"",
-    "upgrade": "npm install github:neofloai/atoms#semver:^4.6.1",
-    "pin": "npm install github:neofloai/atoms#semver:^4.6.1"
+    "upgrade": "npm install github:neofloai/atoms#semver:^4.7.0",
+    "pin": "npm install github:neofloai/atoms#semver:^4.7.0"
   },
   "keywords": [
     "changelog",
