@@ -4,6 +4,7 @@ import {
   createChatRuntime,
   createMemoryStorage,
   syncScheduler,
+  type ChatConfig,
   type ChatRuntimeOptions,
   type StreamEvent,
 } from '@/src/chat/core';
@@ -620,5 +621,61 @@ describe('runtime: attachments', () => {
     runtime.removeAttachment(att!.id);
     expect(aborted).toBe(true);
     expect(runtime.activeThread().composer.getState().attachments).toEqual([]);
+  });
+
+  it('applies maxTotalSize and validate, counting what the composer already holds, and gives each refusal a code', async () => {
+    const upload = vi.fn(async (f: File) => ({ url: `https://files/${f.name}`, filename: f.name, content_type: f.type, size: f.size, meta: {} }));
+    const validate = (f: File) => (f.name.startsWith('tmp') ? 'Temporary files can’t be attached.' : null);
+    const { runtime } = setup({ attachments: { upload, maxTotalSize: 100, validate } });
+    await runtime.start();
+    expect(runtime.config.attachments).toMatchObject({ maxTotalSize: 100 });
+    runtime.addAttachments([file('a.pdf', 60)]);
+    const { added, rejected } = runtime.addAttachments([file('b.pdf', 60), file('tmp.pdf', 10), file('c.pdf', 30)]);
+    expect(added.map((a) => a.name)).toEqual(['c.pdf']);
+    expect(rejected.map(({ code, limit, reason }) => ({ code, limit, reason }))).toEqual([
+      { code: 'total_too_large', limit: 100, reason: 'Files can add up to 100 B in total.' },
+      { code: 'invalid', limit: undefined, reason: 'Temporary files can’t be attached.' },
+    ]);
+  });
+
+  it("lets the backend's stricter limits win, and reports a file of the wrong type before its size", async () => {
+    const upload = vi.fn(async (f: File) => ({ url: `https://files/${f.name}`, filename: f.name, content_type: f.type, size: f.size, meta: {} }));
+    const config: ChatConfig = {
+      protocol_version: '1.2',
+      product: { id: 'test', name: 'Test' },
+      capabilities: {
+        hitl: false,
+        attachments: true,
+        workflow_context: false,
+        archive: false,
+        cancel: 'disconnect',
+        per_turn_model: false,
+        per_turn_sources: false,
+        conversation_pagination: false,
+        message_pagination: false,
+        stream_resume: false,
+      },
+      models: [],
+      sources: [],
+      workflows: [],
+      limits: { max_message_chars: 1000, max_attachments: 1, max_attachment_bytes: 50, attachment_types: ['application/pdf'] },
+    };
+    const adapter = createFakeAdapter({ getConfig: async () => config });
+    const { runtime } = setup({ attachments: { upload, maxFiles: 5, maxSize: 1000 } }, adapter);
+    await runtime.start();
+    const { added, rejected } = runtime.addAttachments([file('big.pdf', 80), file('x.png', 80, 'image/png'), file('a.pdf'), file('b.pdf')]);
+    expect(added.map((a) => a.name)).toEqual(['a.pdf']);
+    expect(rejected.map((r) => [r.file.name, r.code, r.limit])).toEqual([
+      ['big.pdf', 'too_large', 50],
+      ['x.png', 'wrong_type', undefined],
+      ['b.pdf', 'too_many', 1],
+    ]);
+  });
+
+  it("refuses every file with code 'disabled' when the chat takes none", () => {
+    const { runtime } = setup();
+    expect(runtime.addAttachments([file('a.pdf')]).rejected).toEqual([
+      { file: expect.objectContaining({ name: 'a.pdf' }), code: 'disabled', reason: 'Attachments are not enabled.' },
+    ]);
   });
 });

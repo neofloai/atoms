@@ -64,3 +64,13 @@ export {
   type ScopeSummary,
 } from './runtime/scope';
 export { toErrorInfo, errorInfoFromCode, type ErrorCodeInput } from './runtime/error-info';
+export {
+  checkFiles,
+  matchesAccept,
+  pickedFile,
+  type FileRules,
+  type PickedFile,
+  type FileRejection,
+  type FileRejectionCode,
+  type FileCheckResult,
+} from './runtime/files';

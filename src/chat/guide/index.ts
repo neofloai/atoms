@@ -34,6 +34,12 @@ export interface ChatTopicMeta {
   readonly keywords: readonly string[];
   /** Who reads it: the app team integrating the UI, or the backend team serving it. */
   readonly audience: ChatTopicAudience;
+  /**
+   * The first release with what the topic describes, when that is later than the chat itself.
+   * `get_chat` withholds the topic's code from an older install, which would fail to compile it,
+   * and shows the upgrade instead.
+   */
+  readonly since?: string;
 }
 
 export const CHAT_TOPICS: readonly ChatTopicMeta[] = [
@@ -157,6 +163,30 @@ export const CHAT_TOPICS: readonly ChatTopicMeta[] = [
       'NavbarTitle',
     ],
     audience: 'app',
+  },
+  {
+    slug: 'feedback',
+    title: 'Feedback on answers',
+    summary:
+      'What thumbs up and thumbs down ask before they send: nothing, or a form of radios, a select, checkboxes, text and files in a dialog, and what `onFeedback` receives.',
+    keywords: [
+      'feedback',
+      'thumbs up',
+      'thumbs down',
+      'rating',
+      'onFeedback',
+      'feedbackForms',
+      'feedback dialog',
+      'FeedbackDialog',
+      'issue type',
+      'report a problem',
+      'screenshots',
+      'attachments',
+      'file upload',
+      'checkFiles',
+    ],
+    audience: 'app',
+    since: '4.7.0',
   },
   {
     slug: 'persistence',

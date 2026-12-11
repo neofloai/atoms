@@ -13,8 +13,8 @@ import type {
   ThreadState,
 } from '../../core/store/types';
 import type { BlockActions, ChatAction } from '../../registry/types';
-import { BlockContext, MessageContext, ThreadContext, useChatContext } from '../context';
-import type { ChatLabels } from '../labels';
+import { BlockContext, ChatContext, MessageContext, ThreadContext, useChatContext } from '../context';
+import { defaultLabels, type ChatLabels } from '../labels';
 import { shallowEqual, useStoreSelector } from './use-store';
 
 export { useStoreSelector, shallowEqual, useStableArray, useLatestCallback } from './use-store';
@@ -25,8 +25,9 @@ export function useChatRuntime(): ChatRuntime {
   return useChatContext().runtime;
 }
 
+/** The chat's labels, or the English defaults outside a `ChatProvider` (for a `FeedbackDialog` on a screen of its own). */
 export function useLabels(): ChatLabels {
-  return useChatContext().labels;
+  return useContext(ChatContext)?.labels ?? defaultLabels;
 }
 
 /** The backend's config (endpoint 0): `status`, the normalized `config`, and the `capabilities` in effect. */

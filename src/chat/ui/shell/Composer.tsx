@@ -9,8 +9,10 @@ import { useChatEvent, useComposer, useLabels } from '../../react/hooks';
 import { ComposerChosen, ComposerMenu, useScopePicker, type ComposerMenuConfig } from './ComposerMenu';
 import { FileCard } from './FileCard';
 import { ComposerPicker } from './ComposerPicker';
+import { fileDropHandlers, rejectionMessage } from './fileInput';
 import { Composer, useComposerContext } from '../../react/primitives';
 import { composerGlow, mode, type AtomsTheme } from '../kit/tokens';
+import type { FileRejection } from '../../core/runtime/files';
 
 export { AttachmentCard, FileCard, fileKindOf, type FileCardProps } from './FileCard';
 
@@ -52,20 +54,22 @@ function TooLongNotice() {
   );
 }
 
+/** Why the files just added were refused, in the labels' words, for five seconds. */
 function RejectedNotice() {
-  const [message, setMessage] = useState<string | null>(null);
+  const labels = useLabels();
+  const [rejected, setRejected] = useState<FileRejection[] | null>(null);
   useChatEvent('warning', (w) => {
-    if (w.code === 'attachment_rejected') setMessage(w.message);
+    if (w.code === 'attachment_rejected' && Array.isArray(w.data)) setRejected(w.data as FileRejection[]);
   });
   useEffect(() => {
-    if (!message) return;
-    const t = setTimeout(() => setMessage(null), 5000);
+    if (!rejected) return;
+    const t = setTimeout(() => setRejected(null), 5000);
     return () => clearTimeout(t);
-  }, [message]);
-  if (!message) return null;
+  }, [rejected]);
+  if (!rejected?.length) return null;
   return (
     <Typography role="alert" variant="body2" sx={(t: AtomsTheme) => mode(t, { color: text.error[3] })}>
-      {message}
+      {rejected.map((r) => rejectionMessage(r, labels)).join(' ')}
     </Typography>
   );
 }
@@ -360,18 +364,7 @@ const DropZone = forwardRef<HTMLFormElement, DropZoneProps>(function DropZone({ 
       ref={ref}
       noValidate
       {...props}
-      onDragOver={(e: React.DragEvent) => {
-        if (!c.attachmentsEnabled || !e.dataTransfer.types.includes('Files')) return;
-        e.preventDefault();
-        onDragChange(true);
-      }}
-      onDragLeave={() => onDragChange(false)}
-      onDrop={(e: React.DragEvent) => {
-        onDragChange(false);
-        if (!c.attachmentsEnabled || !e.dataTransfer.files.length) return;
-        e.preventDefault();
-        c.addFiles(e.dataTransfer.files);
-      }}
+      {...fileDropHandlers({ enabled: c.attachmentsEnabled, onFiles: c.addFiles, onDragChange })}
     >
       {children}
     </Box>

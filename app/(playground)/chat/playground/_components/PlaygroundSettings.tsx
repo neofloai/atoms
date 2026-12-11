@@ -3,7 +3,12 @@
 import * as React from 'react';
 
 import { CodeBlock } from '@/app/(docs)/_components/CodeBlock';
-import type { ChatDemoSettings } from '@/app/(docs)/chat/_components/ChatDemo';
+import {
+  COMPOSER_FILES,
+  FEEDBACK_FILES,
+  FEEDBACK_LABELS,
+  type ChatDemoSettings,
+} from '@/app/(docs)/chat/_components/ChatDemo';
 import { Box } from '@/src/components/Box';
 import { Button } from '@/src/components/Button';
 import { Divider } from '@/src/components/Divider';
@@ -24,14 +29,50 @@ export const REPLY_SPEEDS = {
 
 export type ReplySpeed = keyof typeof REPLY_SPEEDS;
 
+/** A byte count as code: `5 * 1024 * 1024`. */
+const megabytes = (bytes: number) => `${bytes / (1024 * 1024)} * 1024 * 1024`;
+
+/** `turnActions` with a thumbs-down form that takes screenshots. */
+const FEEDBACK_FORM_CODE = [
+  '  turnActions={{',
+  '    onFeedback: sendFeedback,',
+  '    feedbackForms: {',
+  '      bad: {',
+  '        fields: [',
+  `          { type: 'select', id: 'issueType', label: '${FEEDBACK_LABELS.issueType}', options: issueTypes },`,
+  `          { type: 'text', id: 'details', label: '${FEEDBACK_LABELS.details}' },`,
+  '          {',
+  "            type: 'files',",
+  "            id: 'screenshots',",
+  `            accept: '${FEEDBACK_FILES.accept}',`,
+  `            maxFiles: ${FEEDBACK_FILES.maxFiles},`,
+  `            maxSize: ${megabytes(FEEDBACK_FILES.maxSize)},`,
+  '            upload: uploadFile,',
+  '            discard: deleteFile,',
+  '          },',
+  '        ],',
+  '      },',
+  '    },',
+  '  }}',
+];
+
 /** The `<AgenticChat>` for the settings on screen, as an app would write it. */
 export function codeFor(s: ChatDemoSettings): string {
   const lines = ['<AgenticChat', '  adapter={adapter}', '  blocks={[chartBlock]}', '  scope={{ groups: workflows }}'];
   if (s.navigation === 'rail') lines.push('  navigation="rail"');
   if (!s.history) lines.push('  history={false}');
   if (!s.turnActions) lines.push('  turnActions={false}');
-  else if (s.feedback) lines.push('  turnActions={{ onFeedback: sendFeedback }}');
-  if (s.attachments) lines.push('  attachments={{ upload: uploadFile }}');
+  else if (s.feedback && s.feedbackFiles) lines.push(...FEEDBACK_FORM_CODE);
+  else if (s.feedback) lines.push('  turnActions={{ onFeedback: sendFeedback, feedbackIssueTypes: issueTypes }}');
+  if (s.attachments) {
+    lines.push(
+      '  attachments={{',
+      '    upload: uploadFile,',
+      `    accept: '${COMPOSER_FILES.accept}',`,
+      `    maxSize: ${megabytes(COMPOSER_FILES.maxSize)},`,
+      '  }}'
+    );
+  }
   const composer: string[] = [];
   if (!s.menu) composer.push('menu: false');
   if (s.footer) composer.push("footer: 'Neo can make mistakes. Check important numbers.'");
@@ -138,6 +179,9 @@ export function PlaygroundSettings({
             >
               {toggle('feedback', 'Feedback')}
             </Row>
+          ) : null}
+          {settings.turnActions && settings.feedback ? (
+            <Row label="Files on thumbs down">{toggle('feedbackFiles', 'Files on thumbs down')}</Row>
           ) : null}
         </Section>
 

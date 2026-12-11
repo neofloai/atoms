@@ -40,7 +40,7 @@ Order of operations, and it matters:
 
 7. Import only from \`@neofloai/atoms\`, \`@neofloai/atoms/icons\`, \`@neofloai/atoms/tokens\` and \`@neofloai/atoms/theme\` — and, for the chat, \`@neofloai/atoms/chat\`, \`/chat/core\`, \`/chat/charts\` and \`/chat/mock\`, plus \`/chat/conformance\` for checking a chat backend. Importing from \`@mui/material\` resolves and silently bypasses the design system.
 
-8. If the user wants a chat, an AI assistant, a copilot or an "Ask Neo" panel, call \`get_chat\`. Atoms ships one whole — \`<AgenticChat>\` — and a chat composed from \`Card\` and \`TextField\` is missing streaming, history, approvals and the backend contract it has to speak.
+8. If the user wants a chat, an AI assistant, a copilot or an "Ask Neo" panel, call \`get_chat\`. Atoms ships one whole — \`<AgenticChat>\` — and a chat composed from \`Card\` and \`TextField\` is missing streaming, history, approvals and the backend contract it has to speak. The same goes for feedback on its answers — thumbs up and down, or a feedback dialog with issue types, details or screenshots: that is \`get_chat\` topic \`feedback\`, a form the chat already draws, not a dialog to build.
 
 9. If the user gives you an Atoms JSON export (a \`.atoms.json\` file from the Atoms Inspector or Atoms Studio), call \`build_from_json\` with it rather than reading it by hand. It returns the code, the components to look up and the gaps.
 

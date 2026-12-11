@@ -41,6 +41,12 @@ const GALLERIES: Partial<Record<string, { section: GallerySection; title: string
     description:
       'The parts `<AgenticChat>` is composed of, each usable on its own inside a `ChatProvider`: the composer at rest, with attachments and with your own pickers, the turn, the run status and the welcome screen.',
   },
+  feedback: {
+    section: 'feedback',
+    title: 'Feedback forms, live',
+    description:
+      'Three forms from this page, each in the dialog the thumbs open. Submit waits for a moment, as it would for your `onFeedback`, then shows what was sent.',
+  },
   persistence: {
     section: 'history',
     title: 'The history panel, live',

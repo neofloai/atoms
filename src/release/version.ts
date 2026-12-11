@@ -22,7 +22,7 @@
  * import { ATOMS_VERSION } from '@neofloai/atoms';
  * console.error(`Atoms ${ATOMS_VERSION}`);
  */
-export const ATOMS_VERSION = '4.6.1';
+export const ATOMS_VERSION = '4.7.0';
 
 export interface ParsedVersion {
   major: number;
