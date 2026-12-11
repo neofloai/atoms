@@ -9,6 +9,9 @@ import { CaretDownIcon } from '@/src/icons/glyphs';
 import { paired } from '../_shared/actionStyles';
 import {
   ADORNMENT_GLYPH_PX,
+  FIELD_GAP_PX,
+  FIELD_INSET_INLINE_PX,
+  fieldBlockPadding,
   fieldInk,
   fieldStatusInk,
   outlinedFieldStyles,
@@ -25,7 +28,8 @@ interface StyledSelectProps {
 /**
  * The field is `TextField`'s, outright: both are MUI `TextField`s, so
  * `outlinedFieldStyles` styles this one without restating anything. What
- * follows is only what a select adds — its caret, and a pointer cursor.
+ * follows is only what a select adds — its caret, a pointer cursor, and the
+ * field's padding on the value slot so a press anywhere in it opens the menu.
  *
  * Two things this used to do differently are gone with the 1 October
  * redraw, because the field they belonged to is gone: the resting value
@@ -47,35 +51,43 @@ const StyledSelect = styled(MuiTextField, {
 
   return {
     ...styles,
+    // MUI opens the menu only from a press on the value slot, and closes it
+    // again on a release outside that slot's box. So the slot must be the
+    // whole field: the root's padding moves onto it, and the caret sits over
+    // its right end with MUI's own `pointer-events: none`, letting a press on
+    // the caret or the field's edge land on the slot. Laid out beside the
+    // slot, as it once was, the caret and the padding opened nothing.
     '& .MuiOutlinedInput-root': {
       ...root,
+      paddingBlock: 0,
+      paddingInline: 0,
       cursor: 'pointer',
       '&.Mui-disabled': {
         ...(root['&.Mui-disabled'] as CSSObject),
         cursor: 'default',
       },
     },
-    // MUI reserves fixed padding on the value slot for the arrow icon;
-    // the caret flows through the root's `gap` instead, so it's zeroed.
-    '& .MuiSelect-select.MuiSelect-select': {
-      padding: 0,
+    // The field's own insets, plus room at the end for the caret and the
+    // gap before it, so a long value stops short of the caret. Three
+    // classes because MUI's own end padding (32px) uses three of its own
+    // and is inserted after this sheet: at equal weight it won.
+    '& .MuiSelect-select.MuiSelect-select.MuiSelect-select': {
+      boxSizing: 'border-box',
+      paddingBlock: fieldBlockPadding(neofloSize),
+      paddingLeft: FIELD_INSET_INLINE_PX,
+      paddingRight: FIELD_INSET_INLINE_PX + ADORNMENT_GLYPH_PX + FIELD_GAP_PX,
       minHeight: 'auto',
       display: 'flex',
       alignItems: 'center',
     },
-    // MUI absolutely positions the arrow at the box edge; static lets it
-    // sit in the flex flow after the value, spaced by the root's `gap`
-    // like any other adornment, and in the same ink. The built-in 180deg
-    // open-state rotation still applies.
+    // Centred by `top` rather than a transform, which MUI's 180deg
+    // open-state rotation already uses.
     '& .MuiSelect-icon': {
-      position: 'static',
-      top: 'auto',
-      right: 'auto',
+      position: 'absolute',
+      top: `calc(50% - ${ADORNMENT_GLYPH_PX / 2}px)`,
+      right: FIELD_INSET_INLINE_PX,
       width: ADORNMENT_GLYPH_PX,
       height: ADORNMENT_GLYPH_PX,
-      // The value slot takes the row's full width, so without this the
-      // caret was the flex item that gave way — 12px at `md`, 14 at `lg`.
-      flexShrink: 0,
       ...paired(theme, { color: tone ? tone.glyph : fieldInk.glyph }),
       '&.Mui-disabled': paired(theme, { color: fieldInk.disabledGlyph }),
     },

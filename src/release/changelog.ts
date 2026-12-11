@@ -26,7 +26,7 @@ export const RELEASES: readonly Release[] = [
     headline:
       'Thumbs up and thumbs down ask what you choose. `turnActions.feedbackForms` gives either thumb a form in a dialog (radios, a select, checkboxes, text and files) or sends it at once, and `FeedbackDialog` is the same dialog for thumbs you draw yourself.',
     summary:
-      'A minor release; nothing is removed or renamed. The dialog under each answer becomes a form the app lists the fields of, files included under the app\'s own rules, and the composer\'s attachments take the same rules. Two things an app can see change: the thumbs-down dialog now waits for `onFeedback` and keeps its answers when it fails, and a file the composer refuses for both its type and its size is reported for its type.',
+      'A minor release; nothing is removed or renamed. The dialog under each answer becomes a form the app lists the fields of, files included under the app\'s own rules, and the composer\'s attachments take the same rules. Three things an app can see change: the thumbs-down dialog now waits for `onFeedback` and keeps its answers when it fails, a file the composer refuses for both its type and its size is reported for its type, and `Select` now opens from its caret.',
     changes: [
       {
         kind: 'added',
@@ -74,6 +74,12 @@ export const RELEASES: readonly Release[] = [
         kind: 'changed',
         summary: '`useLabels()` returns the default labels outside a `ChatProvider` instead of throwing.',
         scope: ['useLabels'],
+      },
+      {
+        kind: 'fixed',
+        summary:
+          '`Select` opens from a press anywhere in the field, its caret included. Only a press on the value itself used to open it: the caret and the space around the value did nothing. A long value also runs to just before the caret, where MUI\'s own end padding used to cut it off 32px early.',
+        scope: ['Select'],
       },
     ],
     migration: [
