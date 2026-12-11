@@ -53,9 +53,22 @@ export {
   TurnActions,
   TurnActionButton,
   TurnActionsProvider,
+  type FeedbackForms,
   type TurnActionsOptions,
   type TurnFeedback,
 } from './ui/shell/TurnActions';
+export { FeedbackDialog } from './ui/feedback/FeedbackDialog';
+export type {
+  FeedbackAnswer,
+  FeedbackChoiceField,
+  FeedbackDialogProps,
+  FeedbackField,
+  FeedbackFilesField,
+  FeedbackForm,
+  FeedbackOption,
+  FeedbackTextField,
+  FeedbackValues,
+} from './ui/feedback/types';
 export { UserTurn, AssistantTurn, RunStatus, PendingTurn } from './ui/shell/Turn';
 export {
   ChatSuggestions,

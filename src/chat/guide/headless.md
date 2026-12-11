@@ -99,6 +99,19 @@ Every part renders a plain element, accepts normal HTML props, supports `asChild
 | `useChatEvent(type, listener)` | Runtime events: `event`, `error`, `warning`, `activeChange` |
 | `useChatRuntime()` | The runtime itself |
 
+## File checks
+
+`checkFiles` runs the checks the composer and the feedback dialog use, for a composer or dialog of your own. It is in `/chat/core` too, with no React:
+
+```tsx
+import { checkFiles, pickedFile } from '@neofloai/atoms/chat/core';
+
+const { accepted, rejected } = checkFiles(dropped, { accept: '.pdf,image/*', maxFiles: 5, maxSize: 10 * 1024 * 1024 }, current.map(pickedFile));
+// rejected: [{ file, code: 'too_many' | 'wrong_type' | 'too_large' | 'total_too_large' | 'invalid', limit?, reason }]
+```
+
+`reason` is English, or your `validate`'s own words. Show the label for `code` instead (`filesTooMany`, `fileWrongType`, `fileTooLarge`, `filesTooLarge`) to keep your own wording. `runtime.addAttachments` returns its refusals the same way.
+
 ## Parsers
 
 Every built-in block's parser is exported (`parseTable`, `parseToolCall`, `parseApproval`, …) along with `BLOCK_TYPES`, so a headless renderer can reuse the exact payload handling of the styled UI:

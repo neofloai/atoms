@@ -35,6 +35,7 @@ import { chartBlock } from '@/src/chat/charts';
 import { createMockAdapter } from '@/src/chat/mock';
 import { useState, type ReactNode } from 'react';
 import { SCOPE_GROUPS } from './ChatDemo';
+import { FEEDBACK_EXAMPLES, FeedbackExample } from './FeedbackExamples';
 
 const blocks = [...defaultBlocks, chartBlock];
 const NOW = Date.now();
@@ -656,14 +657,14 @@ function useGalleryRuntime() {
 }
 
 /** Which part of the chat a gallery shows. */
-export type GallerySection = 'shell' | 'blocks' | 'history';
+export type GallerySection = 'shell' | 'blocks' | 'history' | 'feedback';
 
 /**
  * The chat's parts in every state, rendered from fixtures rather than a
  * conversation: the composer at rest, typing and with your own pickers,
- * every built-in block streaming, waiting, decided and failed, and the
- * history panel. One `section` per docs page, each beside the guide text
- * it illustrates.
+ * every built-in block streaming, waiting, decided and failed, the
+ * history panel, and feedback forms in their dialog. One `section` per
+ * docs page, each beside the guide text it illustrates.
  *
  * Kept out of the search index like every other demo — it is sample UI,
  * and its fixture text would otherwise answer searches.
@@ -731,6 +732,16 @@ export function ChatGallery({ section }: { section: GallerySection }) {
                 <ThreadProvider conversationId={`gallery-${s.id}`}>
                   <SampleBlocks id={s.id} />
                 </ThreadProvider>
+              </Spec>
+            ))}
+          </Grid>
+        )}
+
+        {section === 'feedback' && (
+          <Grid>
+            {FEEDBACK_EXAMPLES.map((e) => (
+              <Spec key={e.id} title={e.title} note={e.note}>
+                <FeedbackExample form={e.form} />
               </Spec>
             ))}
           </Grid>

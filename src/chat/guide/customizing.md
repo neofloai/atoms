@@ -54,11 +54,13 @@ Each answer ends with a row: thumbs up and thumbs down, copy, ask again on the n
   adapter={adapter}
   turnActions={{
     // The standard has no feedback endpoint, so thumbs up and down show only when you take the feedback.
-    onFeedback: (f) => api.post('/feedback', f), // { rating, messageId, conversationId, runId, issueType?, details? }
+    onFeedback: (f) => api.post('/feedback', f), // { rating, messageId, conversationId, runId, answers?, issueType?, details? }
     feedbackIssueTypes: [
       { id: 'wrong', label: 'Wrong numbers' },
       { id: 'slow', label: 'Too slow' },
     ],
+    // Or a form of your own for either thumb, or false to send at once.
+    feedbackForms: { bad: { fields: [{ type: 'text', id: 'details', label: 'What went wrong?', required: true }] } },
     copy: true,
     retry: true, // or false, or (message) => yourOwnRetry(message)
     timestamp: true,
@@ -68,7 +70,7 @@ Each answer ends with a row: thumbs up and thumbs down, copy, ask again on the n
 />
 ```
 
-- **Thumbs up** sends at once; **thumbs down** opens a dialog for an optional issue type and details first. When `onFeedback` resolves the chat thanks the user, and it remembers the rating on the device.
+- **Thumbs up** sends at once; **thumbs down** opens a dialog for an optional issue type and details first. `feedbackForms` changes what either one asks: radios, a select, checkboxes, text and files, or nothing. See [Feedback on answers](/chat/feedback). When `onFeedback` resolves the chat thanks the user, and it remembers the rating on the device.
 - **Ask again** asks the answer's question again, as a new turn: the standard has no way to replace an answer. Pass a function to do your own thing.
 - **`turnActions={false}`** hides the row.
 

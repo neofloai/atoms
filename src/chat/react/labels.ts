@@ -1,3 +1,5 @@
+import { formatBytes, type FileRules } from '../core/runtime/files';
+
 /** Every string the UI shows. Override any of them through `labels` for copy or translation. */
 /** The kinds a file card tells apart, by extension or content type. */
 export type FileKind = 'spreadsheet' | 'pdf' | 'document' | 'image' | 'folder' | 'file';
@@ -21,6 +23,14 @@ export interface ChatLabels {
   removeAttachment: (name: string) => string;
   uploading: string;
   uploadFailed: string;
+  /** A file refused because the list is full. */
+  filesTooMany: (max: number) => string;
+  /** A file refused for its type. */
+  fileWrongType: (name: string) => string;
+  /** A file refused for its size. */
+  fileTooLarge: (name: string, maxBytes: number) => string;
+  /** A file refused because the files together would be too large. */
+  filesTooLarge: (maxBytes: number) => string;
 
   scopeAll: string;
   scopeSome: (count: number) => string;
@@ -141,10 +151,56 @@ export interface ChatLabels {
   feedbackIssueLabel: string;
   feedbackDetailsLabel: string;
   feedbackHint: string;
+  /** The thumbs-up dialog's title, when `feedbackForms.good` gives it a form. */
+  feedbackGoodDialogTitle: string;
+  /** The feedback dialog while files are dragged over it, and its files field with the picker off. */
+  feedbackDropHere: string;
+  /** The line under a files field, from its rules: "PNG or JPG · up to 3 files · 5 MB each". Empty without rules. */
+  feedbackAttachHint: (rules: Pick<FileRules, 'accept' | 'maxFiles' | 'maxSize' | 'maxTotalSize'>) => string;
   /** What a file card says a file is: "Spreadsheet", "PDF document", "Folder"… */
   fileKind: (kind: FileKind) => string;
   /** When an answer was given, under it: "just now", "40 mins ago", "Yesterday", "12 Nov". */
   timeAgo: (date: Date, now: Date) => string;
+}
+
+/** Names for MIME types whose subtype doesn't read as a file type. */
+const TYPE_NAMES: Record<string, string> = {
+  jpeg: 'JPG',
+  plain: 'TXT',
+  msword: 'DOC',
+  'vnd.ms-excel': 'XLS',
+  'vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'XLSX',
+  'vnd.openxmlformats-officedocument.wordprocessingml.document': 'DOCX',
+  'vnd.openxmlformats-officedocument.presentationml.presentation': 'PPTX',
+};
+
+/** "PNG, JPG or PDF" from an `accept` list; "images" for `image/*`. */
+function acceptSummary(accept: string): string {
+  const names = accept
+    .split(',')
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean)
+    .map((t) => {
+      if (t.startsWith('.')) return t.slice(1).toUpperCase();
+      const [kind, sub = '*'] = t.split('/');
+      if (sub === '*') return kind === 'image' ? 'images' : kind === 'video' ? 'videos' : kind === 'audio' ? 'audio' : `${kind} files`;
+      return TYPE_NAMES[sub] ?? sub.replace(/^x-/, '').toUpperCase();
+    });
+  const unique = [...new Set(names)];
+  if (!unique.length) return '';
+  const list = unique.length === 1 ? unique[0] : `${unique.slice(0, -1).join(', ')} or ${unique[unique.length - 1]}`;
+  return list.charAt(0).toUpperCase() + list.slice(1);
+}
+
+function attachHint({ accept, maxFiles, maxSize, maxTotalSize }: Pick<FileRules, 'accept' | 'maxFiles' | 'maxSize' | 'maxTotalSize'>): string {
+  return [
+    accept ? acceptSummary(accept) : '',
+    typeof maxFiles === 'number' ? `up to ${maxFiles} ${maxFiles === 1 ? 'file' : 'files'}` : '',
+    maxSize ? `${formatBytes(maxSize)} each` : '',
+    maxTotalSize ? `${formatBytes(maxTotalSize)} total` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** "just now", "1 min ago", "40 mins ago", "3 hrs ago", "Yesterday", "4 days ago", then the date. */
@@ -175,6 +231,10 @@ export const defaultLabels: ChatLabels = {
   removeAttachment: (name) => `Remove ${name}`,
   uploading: 'Uploading…',
   uploadFailed: 'Upload failed',
+  filesTooMany: (max) => `You can attach up to ${max} ${max === 1 ? 'file' : 'files'}.`,
+  fileWrongType: (name) => `${name} isn't a supported file type.`,
+  fileTooLarge: (name, maxBytes) => `${name} is larger than ${formatBytes(maxBytes)}.`,
+  filesTooLarge: (maxBytes) => `Files can add up to ${formatBytes(maxBytes)} in total.`,
 
   scopeAll: 'All workflows',
   scopeSome: (n) => (n === 1 ? '1 workflow' : `${n} workflows`),
@@ -276,6 +336,9 @@ export const defaultLabels: ChatLabels = {
   feedbackIssueLabel: 'Select your issue type (optional)',
   feedbackDetailsLabel: 'Please provide details (optional)',
   feedbackHint: 'Your feedback helps us improve our responses.',
+  feedbackGoodDialogTitle: 'Give positive feedback',
+  feedbackDropHere: 'Drop files here to attach them',
+  feedbackAttachHint: attachHint,
   fileKind: (kind) => FILE_KINDS[kind],
   timeAgo,
 };

@@ -51,6 +51,7 @@ import {
   selectAll,
   type ScopeConfig,
 } from './scope';
+import { checkFilesWithin, type FileRejection, type FileRules } from './files';
 import { Emitter, Inflight, uid, type Unsubscribe } from './utils';
 
 export const NEW_THREAD_KEY = '__new__';
@@ -61,14 +62,15 @@ export interface UploadOptions {
   onProgress: (fraction: number) => void;
 }
 
-export interface AttachmentOptions {
+/**
+ * The composer's attachments: where files go, and which it takes. The backend's own limits
+ * (`limits.max_attachments`, `max_attachment_bytes`, `attachment_types`) apply on top, and the
+ * stricter one wins.
+ */
+export interface AttachmentOptions extends FileRules {
   /** Uploads a file wherever your app stores files and returns its schema `Attachment`. */
   upload: (file: File, options: UploadOptions) => Promise<Attachment>;
-  /** The file input's `accept`, e.g. `.pdf,.xlsx,image/*`. */
-  accept?: string;
-  /** Bytes. */
-  maxSize?: number;
-  /** @default 10 */
+  /** The most files at once. @default 10 */
   maxFiles?: number;
 }
 
@@ -185,7 +187,8 @@ export type RuntimeEvents = {
 
 export interface AddAttachmentsResult {
   added: ComposerAttachment[];
-  rejected: { file: File; reason: string }[];
+  /** Each refused file, with a `code` the UI turns into its label and an English `reason`. */
+  rejected: FileRejection[];
 }
 
 export interface ChatRuntime {
@@ -199,7 +202,7 @@ export interface ChatRuntime {
   readonly config: {
     conversationCreation: 'eager' | 'lazy';
     composerWhilePaused: 'disabled' | 'enabled';
-    attachments?: Pick<AttachmentOptions, 'accept' | 'maxSize' | 'maxFiles'>;
+    attachments?: Pick<AttachmentOptions, 'accept' | 'maxSize' | 'maxTotalSize' | 'maxFiles'>;
     hasScope: boolean;
     /** Whether a Reconnect button can do anything (`onConnectionRequired` is set). */
     canReconnect: boolean;
@@ -299,33 +302,7 @@ const BUSY = new Set(['submitting', 'streaming', 'cancelling']);
 const isBusy = (s: ThreadState) => BUSY.has(s.run.status);
 const IMMEDIATE = new Set<StreamEvent['type']>(['message_start', 'checkpoint', 'message_stop', 'error']);
 
-function matchesAccept(file: File, accept: string): boolean {
-  const tokens = accept
-    .split(',')
-    .map((t) => t.trim().toLowerCase())
-    .filter(Boolean);
-  if (!tokens.length) return true;
-  const name = file.name.toLowerCase();
-  const type = (file.type || '').toLowerCase();
-  return tokens.some((t) => {
-    if (t.startsWith('.')) return name.endsWith(t);
-    if (t.endsWith('/*')) return type.startsWith(t.slice(0, -1));
-    return type === t;
-  });
-}
-
-export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return '';
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB'];
-  let v = bytes / 1024;
-  let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
-    i++;
-  }
-  return `${v >= 10 ? Math.round(v) : Math.round(v * 10) / 10} ${units[i]}`;
-}
+export { formatBytes } from './files';
 
 function completedOnly(messages: ChatMessage[]): ChatMessage[] {
   return messages
@@ -401,7 +378,12 @@ class Runtime implements ChatRuntime {
       conversationCreation: options.conversationCreation ?? 'eager',
       composerWhilePaused: options.hitl?.composerWhilePaused ?? 'disabled',
       attachments: options.attachments
-        ? { accept: options.attachments.accept, maxSize: options.attachments.maxSize, maxFiles: options.attachments.maxFiles }
+        ? {
+            accept: options.attachments.accept,
+            maxSize: options.attachments.maxSize,
+            maxTotalSize: options.attachments.maxTotalSize,
+            maxFiles: options.attachments.maxFiles,
+          }
         : undefined,
       hasScope: Boolean(options.scope),
       canReconnect: Boolean(options.onConnectionRequired),
@@ -1526,34 +1508,33 @@ class Runtime implements ChatRuntime {
     const t = this.target(conversationId);
     const list = [...files];
     const result: AddAttachmentsResult = { added: [], rejected: [] };
+    const disabled = (reason: string) => list.map((file): FileRejection => ({ file, code: 'disabled', reason }));
     if (!cfg) {
-      result.rejected = list.map((file) => ({ file, reason: 'Attachments are not enabled.' }));
+      result.rejected = disabled('Attachments are not enabled.');
       return result;
     }
     if (!this.capabilities().attachments) {
-      result.rejected = list.map((file) => ({ file, reason: 'This chat does not take attachments.' }));
+      result.rejected = disabled('This chat does not take attachments.');
       return result;
     }
     // The backend's limits apply on top of the host's.
     const limits = this.chatConfig.getState().config?.limits;
-    const maxFiles = Math.min(cfg.maxFiles ?? 10, limits?.max_attachments || Infinity);
     const maxSize = Math.min(cfg.maxSize || Infinity, limits?.max_attachment_bytes || Infinity);
     const serverTypes = limits?.attachment_types?.length ? limits.attachment_types.join(',') : undefined;
-    let room = maxFiles - t.composer.getState().attachments.length;
-    for (const file of list) {
-      if (room <= 0) {
-        result.rejected.push({ file, reason: `You can attach up to ${maxFiles} files.` });
-        continue;
-      }
-      if (Number.isFinite(maxSize) && file.size > maxSize) {
-        result.rejected.push({ file, reason: `${file.name} is larger than ${formatBytes(maxSize)}.` });
-        continue;
-      }
-      if ((cfg.accept && !matchesAccept(file, cfg.accept)) || (serverTypes && !matchesAccept(file, serverTypes))) {
-        result.rejected.push({ file, reason: `${file.name} isn't a supported file type.` });
-        continue;
-      }
-      room--;
+    const checked = checkFilesWithin(
+      list,
+      {
+        accept: cfg.accept,
+        maxSize: Number.isFinite(maxSize) ? maxSize : undefined,
+        maxTotalSize: cfg.maxTotalSize,
+        maxFiles: Math.min(cfg.maxFiles ?? 10, limits?.max_attachments || Infinity),
+        validate: cfg.validate,
+      },
+      t.composer.getState().attachments.map((a) => ({ name: a.name, size: a.size, contentType: a.contentType })),
+      serverTypes,
+    );
+    result.rejected = checked.rejected;
+    for (const file of checked.accepted) {
       const id = uid('att_');
       const controller = new AbortController();
       t.uploads.set(id, controller);
