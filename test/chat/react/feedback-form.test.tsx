@@ -272,7 +272,10 @@ async function answerOnce(props: Partial<React.ComponentProps<typeof AgenticChat
       </div>
     </NeofloThemeProvider>,
   );
-  fireEvent.change(await screen.findByRole('textbox', { name: 'Message' }), { target: { value: 'hello there' } });
+  // The mock's formatting answer is text alone, so `speed: 0` streams it at once. Its default
+  // answer thinks for a fixed 4s and runs a 0.8s tool whatever the speed, which on CI's runners
+  // pushed these tests past the 15s timeout.
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Message' }), { target: { value: 'check the formatting' } });
   fireEvent.keyDown(screen.getByRole('textbox', { name: 'Message' }), { key: 'Enter' });
   await screen.findByRole('button', { name: 'Good response' }, { timeout: WHOLE_ANSWER_MS });
 }
