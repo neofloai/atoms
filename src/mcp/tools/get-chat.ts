@@ -96,6 +96,26 @@ function chatGate(
       ].join('\n'),
     };
   }
+  // A topic newer than the chat: the shared gate calls an older install "behind but fine",
+  // because nothing was removed, but every example here uses what that install lacks.
+  if (installed && topic.since && (compareVersionStrings(installed, topic.since) ?? 0) < 0) {
+    return {
+      blocked: true,
+      notice: [
+        `## Withheld: ${topic.title.toLowerCase()} needs Atoms ${topic.since}`,
+        '',
+        `What this topic describes first shipped in ${topic.since}. On ${installed} its options and exports do not exist, so the code below would not compile. The guidance is all here; the code is held back.`,
+        '',
+        'Tell the user this needs a newer Atoms, show them the upgrade, and wait for them to take it:',
+        '',
+        '```bash',
+        release.commands.upgrade,
+        '```',
+        '',
+        `Then call \`get_chat\` again with the new \`installedVersion\`. Do not build the same thing by hand to avoid the upgrade.`,
+      ].join('\n'),
+    };
+  }
   return { blocked: false, notice: gate.notice };
 }
 
@@ -125,13 +145,13 @@ export function registerGetChat(server: McpServer): void {
     {
       title: 'Get chat guide',
       description:
-        'Returns the guide to the Atoms agentic chat, `@neofloai/atoms/chat`: `<AgenticChat>`, a complete chat with streaming answers, history, human-in-the-loop approvals, tool activity, tables, charts and custom cards, against any backend on the Neoflo chat standard. Call it whenever the user wants a chat, an AI assistant, a copilot or an "Ask Neo" panel — never compose one from Card, TextField and Typography. With no `topic` it returns the overview (install, the quick start, the entry points, how it talks to the backend) and the list of topics. Pass a topic for one part: configuration, blocks, custom-blocks, customizing, persistence, hitl, headless, mock, troubleshooting; or, for the team building the backend, backend-contract, block-contracts, conformance, schema-gaps. Returns markdown. Pass `installedVersion`: the chat first ships in @neofloai/atoms 4.3.0, and code examples are withheld until the installed version is known to have it.',
+        'Returns the guide to the Atoms agentic chat, `@neofloai/atoms/chat`: `<AgenticChat>`, a complete chat with streaming answers, history, human-in-the-loop approvals, tool activity, tables, charts, custom cards and feedback on answers, against any backend on the Neoflo chat standard. Call it whenever the user wants a chat, an AI assistant, a copilot or an "Ask Neo" panel — never compose one from Card, TextField and Typography. With no `topic` it returns the overview (install, the quick start, the entry points, how it talks to the backend) and the list of topics. Pass a topic for one part: configuration, blocks, custom-blocks, customizing, feedback (thumbs up and down, the feedback dialog and its form fields, files on feedback), persistence, hitl, headless, mock, troubleshooting; or, for the team building the backend, backend-contract, block-contracts, conformance, schema-gaps. Returns markdown. Pass `installedVersion`: the chat first ships in @neofloai/atoms 4.3.0, and code examples are withheld until the installed version is known to have it.',
       inputSchema: {
         topic: z
           .string()
           .optional()
           .describe(
-            'A topic slug ("hitl", "custom-blocks", "backend-contract") or the words for it ("approval card", "chat history", "mock backend"). Omit for the overview.'
+            'A topic slug ("hitl", "custom-blocks", "feedback", "backend-contract") or the words for it ("approval card", "chat history", "thumbs down", "mock backend"). Omit for the overview.'
           ),
         installedVersion: installedVersionSchema,
       },
