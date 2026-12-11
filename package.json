@@ -68,7 +68,6 @@
     "check:icons": "node scripts/check-icon-leak.mjs",
     "check:dev-marks": "node scripts/check-dev-marks.mjs",
     "check:treeshake": "node scripts/check-treeshake.mjs",
-    "prepare": "npm run build:lib",
     "prebuild": "npm run generate",
     "build": "next build",
     "postbuild": "npm run build:search",
@@ -101,9 +100,9 @@
     "dayjs": "^1.11.21"
   },
   "peerDependencies": {
+    "@radix-ui/react-slot": "^1.2.3",
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0",
-    "@radix-ui/react-slot": "^1.2.3",
     "react-markdown": "^10.1.0",
     "recharts": "^2.12.0 || ^3.0.0",
     "remark-gfm": "^4.0.1"
