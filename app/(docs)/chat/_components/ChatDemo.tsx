@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import { AgenticChat, type Attachment, type ScopeGroup } from '@/src/chat';
+import { AgenticChat, type Attachment, type FeedbackForm, type ScopeGroup } from '@/src/chat';
 import { chartBlock } from '@/src/chat/charts';
 import type { MockAdapter } from '@/src/chat/mock';
 
@@ -36,6 +36,25 @@ const FEEDBACK_ISSUES = [
   { id: 'slow', label: 'Too slow' },
 ];
 
+/** The composer's file rules. Shown in the playground's code as they are. */
+export const COMPOSER_FILES = {
+  accept: '.pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.txt,.md',
+  maxSize: 10 * 1024 * 1024,
+} as const;
+
+/** The thumbs-down dialog's questions, as the default dialog words them. */
+export const FEEDBACK_LABELS = {
+  issueType: 'Select your issue type (optional)',
+  details: 'Please provide details (optional)',
+} as const;
+
+/** The thumbs-down dialog's files field. Shown in the playground's code as it is. */
+export const FEEDBACK_FILES = {
+  accept: 'image/png,image/jpeg,.pdf',
+  maxFiles: 3,
+  maxSize: 5 * 1024 * 1024,
+} as const;
+
 /** Pretends to upload: reports progress for a second, then returns a local object URL. */
 async function demoUpload(
   file: File,
@@ -49,6 +68,24 @@ async function demoUpload(
   return { url: URL.createObjectURL(file), filename: file.name, content_type: file.type, size: file.size, meta: {} };
 }
 
+/**
+ * Thumbs down with files: the dialog's two default fields, then screenshots,
+ * uploaded as they are added. A file removed or left behind is discarded.
+ */
+const FEEDBACK_FORM_WITH_FILES: FeedbackForm = {
+  fields: [
+    { type: 'select', id: 'issueType', label: FEEDBACK_LABELS.issueType, options: FEEDBACK_ISSUES },
+    { type: 'text', id: 'details', label: FEEDBACK_LABELS.details },
+    {
+      type: 'files',
+      id: 'screenshots',
+      ...FEEDBACK_FILES,
+      upload: demoUpload,
+      discard: (attachment) => URL.revokeObjectURL(attachment.url),
+    },
+  ],
+};
+
 /** What the playground can switch. Each maps to one prop of `<AgenticChat>`. */
 export interface ChatDemoSettings {
   navigation: 'header' | 'rail';
@@ -57,6 +94,8 @@ export interface ChatDemoSettings {
   turnActions: boolean;
   /** Thumbs up and down in that row, which need `onFeedback`. */
   feedback: boolean;
+  /** Screenshots on the thumbs-down dialog, through `feedbackForms`. */
+  feedbackFiles: boolean;
   /** The + menu; off brings back the paperclip and the workflow pill. */
   menu: boolean;
   attachments: boolean;
@@ -68,6 +107,7 @@ export const DEFAULT_DEMO_SETTINGS: ChatDemoSettings = {
   history: true,
   turnActions: true,
   feedback: true,
+  feedbackFiles: true,
   menu: true,
   attachments: true,
   footer: true,
@@ -100,7 +140,7 @@ export function ChatDemo({
       onTitleChange={onTitleChange}
       attachments={
         settings.attachments
-          ? { upload: demoUpload, accept: '.pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.txt,.md', maxSize: 10 * 1024 * 1024 }
+          ? { upload: demoUpload, ...COMPOSER_FILES }
           : undefined
       }
       // A real app hands the credential to its backend here (PUT /v1/connections/{sourceId}).
@@ -116,7 +156,9 @@ export function ChatDemo({
             ? {
                 // The standard has no feedback endpoint: a real app sends this to its own API.
                 onFeedback: () => new Promise((resolve) => setTimeout(resolve, 300)),
-                feedbackIssueTypes: FEEDBACK_ISSUES,
+                ...(settings.feedbackFiles
+                  ? { feedbackForms: { bad: FEEDBACK_FORM_WITH_FILES } }
+                  : { feedbackIssueTypes: FEEDBACK_ISSUES }),
               }
             : {}
           : false
