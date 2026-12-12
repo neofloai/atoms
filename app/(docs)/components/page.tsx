@@ -26,6 +26,7 @@ import { data as iconButton } from '@/src/components/IconButton/IconButton.examp
 import { data as menu } from '@/src/components/Menu/Menu.examples';
 import { data as accountMenu } from '@/src/components/AccountMenu/AccountMenu.examples';
 import { data as workspaceSwitcher } from '@/src/components/WorkspaceSwitcher/WorkspaceSwitcher.examples';
+import { data as reportIssue } from '@/src/components/ReportIssue/ReportIssue.examples';
 import { data as radio } from '@/src/components/Radio/Radio.examples';
 import { data as select } from '@/src/components/Select/Select.examples';
 import { data as skeleton } from '@/src/components/Skeleton/Skeleton.examples';
@@ -74,6 +75,7 @@ const built: readonly (readonly [ComponentExamplesData, string])[] = [
   [menu, '/components/menu'],
   [accountMenu, '/components/account-menu'],
   [workspaceSwitcher, '/components/workspace-switcher'],
+  [reportIssue, '/components/report-issue'],
   // The five motion primitives share one page, mirroring MUI's own
   // single Transitions page — five near-identical pages would say the
   // same thing five times. Each still gets its own card and its own

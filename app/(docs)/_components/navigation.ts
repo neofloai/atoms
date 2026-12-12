@@ -68,6 +68,7 @@ export const navigation: readonly NavSection[] = [
       { label: 'Navbar', href: '/components/navbar' },
       { label: 'AccountMenu', href: '/components/account-menu' },
       { label: 'WorkspaceSwitcher', href: '/components/workspace-switcher' },
+      { label: 'ReportIssue', href: '/components/report-issue' },
       { label: 'Button', href: '/components/button' },
       { label: 'IconButton', href: '/components/icon-button' },
       { label: 'Tag', href: '/components/tag' },
