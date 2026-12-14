@@ -5,6 +5,7 @@ import {
   createChatRuntime,
   createRestAdapter,
   errorInfoFromCode,
+  formatTrace,
   linkToolResults,
   normalizeConfig,
   normalizeConversationDetail,
@@ -143,6 +144,27 @@ describe('tool_use and tool_result (F1, F12)', () => {
     ]);
     const use = failed.messages[0]!.blocks[0]!;
     expect(parseToolCall(use.data, use)).toMatchObject({ status: 'error', error: 'erp_timeout' });
+  });
+
+  it('carries http_trace when a debug backend sends one, and leaves it out when it is null', () => {
+    const trace = { method: 'GET', url: 'https://erp.example.com/invoices', status: 502, response_body: '{"error":"timeout"}' };
+    const debug = reduceAll([start('c1'), ...blockEvents(0, toolUse), ...blockEvents(1, { ...toolResult, http_trace: trace }), stop()]);
+    const use = debug.messages[0]!.blocks[0]!;
+    expect(parseToolCall(use.data, use).httpTrace).toEqual(trace);
+
+    const production = reduceAll([start('c1'), ...blockEvents(0, toolUse), ...blockEvents(1, toolResult), stop()]);
+    const plain = production.messages[0]!.blocks[0]!;
+    expect(parseToolCall(plain.data, plain)).not.toHaveProperty('httpTrace');
+  });
+
+  it('formats a trace as indented JSON, expanding JSON held in strings, and caps its length', () => {
+    expect(formatTrace({ status: 502, response_body: '{"error":"timeout"}' })).toBe(
+      ['{', '  "status": 502,', '  "response_body": {', '    "error": "timeout"', '  }', '}'].join('\n'),
+    );
+    expect(formatTrace({ body: '{not json' })).toContain('"{not json"');
+    const long = formatTrace({ body: 'x'.repeat(30_000) });
+    expect(long.length).toBeLessThan(20_100);
+    expect(long.endsWith('…')).toBe(true);
   });
 
   it('marks a tool_use interrupted when the reply ends without its result, but not when it pauses', () => {

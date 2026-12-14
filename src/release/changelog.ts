@@ -19,6 +19,33 @@ import type { Release } from './types';
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: '4.8.0',
+    tag: 'v4.8.0',
+    title: 'the tool card shows a debug trace',
+    date: '2026-12-14',
+    headline:
+      'A tool card shows the `http_trace` a debug backend sends, as its last row, and keeps showing whether the tool ran, failed or was interrupted. A production backend, which sends none, sees no change.',
+    summary:
+      'A minor release; nothing is removed or renamed. A `tool_result` can carry `http_trace`, the raw request and response, which a backend sends only in a debug build. The card used to drop it, so an app that wanted to see it had to replace `ToolBlock` and lost the card\'s status and error with it. Now the card shows it itself.',
+    changes: [
+      {
+        kind: 'added',
+        summary:
+          'The tool card shows a non-null `tool_result.http_trace` as its last row, `http trace`, below the inputs, the result and any error: indented JSON in a scrolling box, with JSON held in strings expanded and the text capped at 20,000 characters. A `null` trace leaves the card as it was, and the conformance check still fails a backend that sends one.',
+        scope: ['ToolBlock', 'toolCallBlock', 'AgenticChat'],
+      },
+      {
+        kind: 'added',
+        summary:
+          '`ToolCallData.httpTrace`, filled by `parseToolCall` when the trace is not null, and `formatTrace` from `@neofloai/atoms/chat`, the formatting the card uses, for a renderer of the app\'s own.',
+        scope: ['parseToolCall', 'ToolCallData', 'formatTrace'],
+      },
+    ],
+    migration: [
+      'Nothing has to change. An app that replaced the tool card only to show `http_trace` can go back to the built-in one. A project on `#semver:^4.x` moves to this release with `npm install github:neofloai/atoms#semver:^4.8.0`.',
+    ],
+  },
+  {
     version: '4.7.0',
     tag: 'v4.7.0',
     title: 'feedback forms you configure',

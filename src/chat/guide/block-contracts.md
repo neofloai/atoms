@@ -57,7 +57,7 @@ The standard way to show a tool call: a `tool_use` block when the call starts, a
 | `tool_result.tool_use_id` | The `tool_use` block's `id`. A result with no matching call in the message gets a card of its own. |
 | `tool_result.is_error` | `true` shows the card as failed, with `error_code` (or `error`/`message`) as the reason. |
 | `tool_result.result_count` | Shown as "N results". Up to five `results` are listed under it, as `{ title, snippet, url }`; `url` becomes a link. |
-| `tool_result.http_trace` | Debug data. `null` in production, and never shown. |
+| `tool_result.http_trace` | Debug data: the raw request and response. `null` in production. A debug backend that sends one gets it shown last in the card, as `http trace`, indented, with JSON held in strings expanded. The [conformance check](/chat/conformance) still fails a backend that sends it, because production must not. |
 
 Until its result arrives the card shows "Running". If the reply ends (`message_stop` other than `paused`, Stop, or a dropped stream) without the result, the card shows "Interrupted" instead of spinning.
 

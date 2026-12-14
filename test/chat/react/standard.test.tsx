@@ -1,7 +1,7 @@
 import { NeofloThemeProvider } from '@/src/theme/ThemeProvider';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { AgenticChat } from '@/src/chat/index';
+import { AgenticChat, ToolBlock, type BlockRenderProps, type ToolCallData } from '@/src/chat/index';
 import { createMockAdapter, type MockAdapterOptions } from '@/src/chat/mock';
 
 function renderChat(props: Partial<React.ComponentProps<typeof AgenticChat>> = {}) {
@@ -30,6 +30,38 @@ describe('<AgenticChat> on the v1.2 standard', () => {
     expect(await screen.findByText('4 results', undefined, { timeout: 4000 })).toBeTruthy();
     // The result block isn't rendered a second time on its own.
     expect(screen.getAllByText('search_invoices')).toHaveLength(1);
+  });
+
+  it('shows a debug http_trace last in a failed tool card, keeping its status and error', () => {
+    const data: ToolCallData = {
+      name: 'erp_lookup',
+      status: 'error',
+      input: [['query', 'Acme']],
+      error: 'erp_timeout',
+      httpTrace: { status: 502, response_body: '{"error":"timeout"}' },
+    };
+    render(
+      <NeofloThemeProvider defaultMode="light">
+        <ToolBlock {...({ data } as BlockRenderProps<ToolCallData>)} />
+      </NeofloThemeProvider>,
+    );
+    expect(screen.getByText('Failed')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'erp_lookup' }));
+    expect(screen.getByText('erp_timeout')).toBeTruthy();
+    const labels = screen.getAllByRole('term').map((dt) => dt.textContent);
+    expect(labels).toEqual(['query', 'error', 'http trace']);
+    expect(screen.getByText(/"error": "timeout"/)).toBeTruthy();
+  });
+
+  it('shows no http_trace row when the backend sends none', () => {
+    const data: ToolCallData = { name: 'erp_lookup', status: 'success', input: [['query', 'Acme']], summary: '4 rows' };
+    render(
+      <NeofloThemeProvider defaultMode="light">
+        <ToolBlock {...({ data } as BlockRenderProps<ToolCallData>)} />
+      </NeofloThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'erp_lookup' }));
+    expect(screen.getAllByRole('term').map((dt) => dt.textContent)).toEqual(['query', 'returned']);
   });
 
   it('marks a tool interrupted when the reply ended without its result', async () => {
