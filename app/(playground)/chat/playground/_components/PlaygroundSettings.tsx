@@ -8,6 +8,8 @@ import {
   FEEDBACK_FILES,
   FEEDBACK_LABELS,
   type ChatDemoSettings,
+  TOOL_VIEWS,
+  type ToolViewsSetting,
 } from '@/app/(docs)/chat/_components/ChatDemo';
 import { Box } from '@/src/components/Box';
 import { Button } from '@/src/components/Button';
@@ -77,6 +79,11 @@ export function codeFor(s: ChatDemoSettings): string {
   if (!s.menu) composer.push('menu: false');
   if (s.footer) composer.push("footer: 'Neo can make mistakes. Check important numbers.'");
   if (composer.length) lines.push(`  composerProps={{ ${composer.join(', ')} }}`);
+  // Readable first is the default, which needs no prop.
+  if (s.toolViews !== 'readable-json' && TOOL_VIEWS[s.toolViews]) {
+    const views = TOOL_VIEWS[s.toolViews].views.map((v) => `'${v}'`).join(', ');
+    lines.push(`  toolCalls={{ views: [${views}] }}`);
+  }
   lines.push('  onTitleChange={(title) => setAppBarTitle(title)}', '/>');
   return lines.join('\n');
 }
@@ -183,6 +190,26 @@ export function PlaygroundSettings({
           {settings.turnActions && settings.feedback ? (
             <Row label="Files on thumbs down">{toggle('feedbackFiles', 'Files on thumbs down')}</Row>
           ) : null}
+        </Section>
+
+        <Section title="Tool calls">
+          {/* Four options don't fit beside a label at this width: the group gets its own line. */}
+          <Stack spacing={1}>
+            <Typography variant="body1">Card views</Typography>
+            <ToggleButtonGroup
+              appearance="segmented"
+              exclusive
+              value={settings.toolViews}
+              onChange={(_, next: ToolViewsSetting | null) => next && onChange({ toolViews: next })}
+              aria-label="Card views"
+            >
+              {(Object.keys(TOOL_VIEWS) as ToolViewsSetting[]).map((key) => (
+                <ToggleButton key={key} value={key}>
+                  {TOOL_VIEWS[key].label}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+          </Stack>
         </Section>
 
         <Section title="Composer">

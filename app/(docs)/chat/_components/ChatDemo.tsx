@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import { AgenticChat, type Attachment, type FeedbackForm, type ScopeGroup } from '@/src/chat';
+import { AgenticChat, type Attachment, type FeedbackForm, type ScopeGroup, type ToolCallBuiltInView } from '@/src/chat';
 import { chartBlock } from '@/src/chat/charts';
 import type { MockAdapter } from '@/src/chat/mock';
 
@@ -86,6 +86,16 @@ const FEEDBACK_FORM_WITH_FILES: FeedbackForm = {
   ],
 };
 
+/** The tool cards' views the playground offers, each a `toolCalls.views` value. */
+export const TOOL_VIEWS = {
+  'readable-json': { label: 'Readable first', views: ['readable', 'json'] },
+  'json-readable': { label: 'JSON first', views: ['json', 'readable'] },
+  json: { label: 'JSON only', views: ['json'] },
+  readable: { label: 'Readable only', views: ['readable'] },
+} as const satisfies Record<string, { label: string; views: readonly ToolCallBuiltInView[] }>;
+
+export type ToolViewsSetting = keyof typeof TOOL_VIEWS;
+
 /** What the playground can switch. Each maps to one prop of `<AgenticChat>`. */
 export interface ChatDemoSettings {
   navigation: 'header' | 'rail';
@@ -100,6 +110,8 @@ export interface ChatDemoSettings {
   menu: boolean;
   attachments: boolean;
   footer: boolean;
+  /** The tool cards' views, through `toolCalls`. */
+  toolViews: ToolViewsSetting;
 }
 
 export const DEFAULT_DEMO_SETTINGS: ChatDemoSettings = {
@@ -111,6 +123,7 @@ export const DEFAULT_DEMO_SETTINGS: ChatDemoSettings = {
   menu: true,
   attachments: true,
   footer: true,
+  toolViews: 'readable-json',
 };
 
 /**
@@ -137,6 +150,8 @@ export function ChatDemo({
       scope={{ groups: SCOPE_GROUPS }}
       navigation={settings.navigation}
       history={settings.history}
+      // A saved setting from an older playground may name no view: it falls back to the default.
+      toolCalls={{ views: (TOOL_VIEWS[settings.toolViews] ?? TOOL_VIEWS['readable-json']).views }}
       onTitleChange={onTitleChange}
       attachments={
         settings.attachments
