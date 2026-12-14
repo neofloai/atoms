@@ -19,6 +19,51 @@ import type { Release } from './types';
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: '4.9.0',
+    tag: 'v4.9.0',
+    title: 'tool cards switch between readable and JSON',
+    date: '2026-12-14',
+    headline:
+      'An opened tool card switches between its readable rows and a JSON tree of the call and its result. `toolCalls.views` picks the views and their order, your own included, and "and N more" under a tool\'s results now opens the rest.',
+    summary:
+      'A minor release; nothing is removed or renamed. One thing an app sees change: an opened tool card has a Readable | JSON switch above its rows, Readable first, so the card looks as it did until someone picks JSON. `toolCalls={{ views: [\'readable\'] }}` leaves the switch out. The JSON tree is exported as `JsonTree` for any payload in a card of your own.',
+    changes: [
+      {
+        kind: 'added',
+        summary:
+          '`<AgenticChat toolCalls={{ views }}>`. Built-in views are `\'readable\'`, the rows, and `\'json\'`, the call and its result as they came, as a tree that folds open; an app adds its own as `{ id, label, render }`. A card opens on the first view, and one view shows no switch. Default `[\'readable\', \'json\']`. `ToolCallOptionsProvider` and `useToolCallOptions` set and read the same options in a chat built from the headless layer.',
+        scope: ['AgenticChat', 'ToolBlock', 'toolCalls', 'ToolCallOptionsProvider', 'useToolCallOptions', 'ToolCallViewDefinition'],
+      },
+      {
+        kind: 'added',
+        summary:
+          '`JsonTree` in the kit: a JSON value as a tree, each object and list folding open with `Collapse`, the top levels open first (`defaultExpandDepth`). Strings that hold JSON show as data, and a branch past 100 entries offers the rest.',
+        scope: ['JsonTree'],
+      },
+      {
+        kind: 'added',
+        summary:
+          'Labels: `toolViews`, `toolViewReadable` and `toolViewJson` for the switch, and `jsonEntries` and `jsonMoreEntries` for the tree.',
+        scope: ['labels'],
+      },
+      {
+        kind: 'changed',
+        summary:
+          'An opened tool card shows the view switch above its rows, and its `http trace` row is a tree instead of indented text.',
+        scope: ['ToolBlock'],
+      },
+      {
+        kind: 'fixed',
+        summary:
+          '"and N more" under a tool\'s results opens the rest of the list the block carries. It was plain text, so results six and up were sent but could not be seen. A count above the list\'s length is still said, not offered, because those results never arrived.',
+        scope: ['ToolBlock'],
+      },
+    ],
+    migration: [
+      'Nothing has to change. To keep the 4.8 card without the switch, pass `toolCalls={{ views: [\'readable\'] }}`. A project on `#semver:^4.x` moves to this release with `npm install github:neofloai/atoms#semver:^4.9.0`.',
+    ],
+  },
+  {
     version: '4.8.0',
     tag: 'v4.8.0',
     title: 'the tool card shows a debug trace',
