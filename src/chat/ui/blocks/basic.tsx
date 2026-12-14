@@ -8,7 +8,7 @@ import { Tag } from '@/src/components/Tag';
 import { Typography } from '@/src/components/Typography';
 import { BrainIcon, FilesIcon, FileTextIcon, WrenchIcon } from '@/src/icons/glyphs';
 import { text } from '@/src/tokens';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   parseFallback,
   type ErrorData,
@@ -17,7 +17,7 @@ import {
   type ThinkingData,
   type ToolCallData,
 } from '../../blocks/parsers';
-import { formatJsonish, humanizeKey } from '../../blocks/format';
+import { formatJsonish, formatTrace, humanizeKey } from '../../blocks/format';
 import type { BlockRenderProps } from '../../registry/types';
 import { useLabels } from '../../react/hooks';
 import { BlockShell } from '../kit/BlockShell';
@@ -101,6 +101,19 @@ function ToolResults({ results, total }: { results: NonNullable<ToolCallData['re
   );
 }
 
+/** Debug data in a scrolling box of its own, so a long trace leaves the rest of the card in view. */
+function ToolTrace({ value }: { value: unknown }) {
+  const json = useMemo(() => formatTrace(value), [value]);
+  return (
+    <Box
+      component="pre"
+      sx={{ m: 0, fontFamily: monoFont, fontSize: 'inherit', whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto' }}
+    >
+      {json}
+    </Box>
+  );
+}
+
 export function ToolBlock({ data }: BlockRenderProps<ToolCallData>) {
   const labels = useLabels();
   const running = data.status === 'running';
@@ -121,6 +134,10 @@ export function ToolBlock({ data }: BlockRenderProps<ToolCallData>) {
         </Box>
       ),
     });
+  }
+  // Last, below the answer it explains. Only a debug backend sends one.
+  if (data.httpTrace !== undefined) {
+    items.push({ key: '__trace', label: 'http trace', value: <ToolTrace value={data.httpTrace} /> });
   }
   const meta = running ? (
     <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>

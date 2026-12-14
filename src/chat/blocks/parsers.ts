@@ -78,6 +78,11 @@ export interface ToolCallData {
   resultCount?: number;
   durationMs?: number;
   error?: string;
+  /**
+   * From a `tool_result`: its `http_trace`, the raw request and response a backend sends only in
+   * a debug build. `null` in production, so absent there.
+   */
+  httpTrace?: unknown;
 }
 
 function parsePartialJson(v: unknown): Json {
@@ -114,7 +119,8 @@ function resultItems(v: unknown): ToolResultItem[] | undefined {
 /**
  * A tool call and its result as one card. The result is the paired `tool_result` block
  * (`tool_use_id` → the call's id), or the call's own `output` for backends that put it inline.
- * Debug fields such as `http_trace` are never shown.
+ * `http_trace` is debug data: it is carried only when the backend sends one, which a production
+ * backend never does.
  */
 export const parseToolCall = (b: ContentBlock, cb?: ChatBlock): ToolCallData => {
   const ownResult = b.type === 'tool_result';
@@ -137,6 +143,7 @@ export const parseToolCall = (b: ContentBlock, cb?: ChatBlock): ToolCallData => 
   }
 
   const results = r ? resultItems(r.results) : undefined;
+  const httpTrace = first(r?.http_trace, b.http_trace);
   const errorText =
     status === 'error'
       ? (optStr(first(r?.error, r?.message, b.error)) ?? optStr(first(r?.error_code, b.error_code)))
@@ -161,6 +168,7 @@ export const parseToolCall = (b: ContentBlock, cb?: ChatBlock): ToolCallData => 
     ...(r && num(r.result_count) !== undefined ? { resultCount: num(r.result_count) } : {}),
     durationMs,
     error: errorText,
+    ...(httpTrace !== undefined ? { httpTrace } : {}),
   };
 };
 
