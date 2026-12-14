@@ -91,6 +91,7 @@ export function Chat({ conversationId }: { conversationId?: string }) {
 | `title` | the conversation's title | The title in the header bar. |
 | `onTitleChange` | | Called with the conversation's title and id whenever either changes, so your app bar can show it. The id is `null` for a new chat that hasn't been sent yet. See [The title in your app bar](/chat/customizing#the-title-in-your-app-bar). |
 | `turnActions` | all on | The row under each answer: `onFeedback`, `feedbackIssueTypes`, `feedbackForms`, `copy`, `retry`, `timestamp`, `extra`, `visibility`, or `false`. See [Under each answer](/chat/customizing#under-each-answer) and [Feedback on answers](/chat/feedback). |
+| `toolCalls` | `{ views: ['readable', 'json'] }` | The tool cards' views, in the switch's order: `'json'`, `'readable'` and your own `{ id, label, render }`. See [Tool cards](/chat/customizing#tool-cards). |
 | `streamIdleTimeoutMs` | `60000` | How long a silent stream waits before it counts as dropped and becomes retryable. |
 | `refreshOnFocus` | `true` | Refresh history when the window regains focus. |
 

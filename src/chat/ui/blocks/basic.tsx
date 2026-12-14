@@ -1,28 +1,22 @@
 import { Alert } from '@/src/components/Alert';
 import { Box } from '@/src/components/Box';
 import { Checkbox } from '@/src/components/Checkbox';
-import { Link } from '@/src/components/Link';
 import { List, ListItem, ListItemButton, ListItemIcon, ListItemText } from '@/src/components/List';
-import { CircularProgress } from '@/src/components/Progress';
-import { Tag } from '@/src/components/Tag';
 import { Typography } from '@/src/components/Typography';
-import { BrainIcon, FilesIcon, FileTextIcon, WrenchIcon } from '@/src/icons/glyphs';
+import { BrainIcon, FilesIcon, FileTextIcon } from '@/src/icons/glyphs';
 import { text } from '@/src/tokens';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   parseFallback,
   type ErrorData,
   type SourcesData,
   type TextData,
   type ThinkingData,
-  type ToolCallData,
 } from '../../blocks/parsers';
-import { formatJsonish, formatTrace, humanizeKey } from '../../blocks/format';
 import type { BlockRenderProps } from '../../registry/types';
 import { useLabels } from '../../react/hooks';
 import { BlockShell } from '../kit/BlockShell';
-import { ErrorNotice, formatDuration, safeUrl, useCanRetry } from '../kit/helpers';
-import { KeyValueList, type KeyValueItem } from '../kit/KeyValueList';
+import { ErrorNotice, safeUrl, useCanRetry } from '../kit/helpers';
 import { Shimmer } from '../kit/Shimmer';
 import { mode, monoFont, type AtomsTheme } from '../kit/tokens';
 import { Markdown } from './Markdown';
@@ -60,109 +54,6 @@ export function ThinkingBlock({ data, status }: BlockRenderProps<ThinkingData>) 
           {data.text}
         </Typography>
       ) : null}
-    </BlockShell>
-  );
-}
-
-const MAX_RESULTS_SHOWN = 5;
-
-function ToolResults({ results, total }: { results: NonNullable<ToolCallData['results']>; total: number }) {
-  const labels = useLabels();
-  const shown = results.slice(0, MAX_RESULTS_SHOWN);
-  const more = Math.max(0, total - shown.length);
-  return (
-    <Box component="span" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-      <span>{labels.toolResults(total)}</span>
-      {shown.map((r, i) => {
-        const href = safeUrl(r.url);
-        return (
-          <Box component="span" key={`${r.title}:${i}`} sx={{ display: 'block' }}>
-            {href ? (
-              <Link href={href} target="_blank" rel="noopener noreferrer">
-                {r.title}
-              </Link>
-            ) : (
-              r.title
-            )}
-            {r.snippet ? (
-              <Box component="span" sx={(t: AtomsTheme) => ({ display: 'block', ...mode(t, { color: text.default.b3 }) })}>
-                {r.snippet}
-              </Box>
-            ) : null}
-          </Box>
-        );
-      })}
-      {more ? (
-        <Box component="span" sx={(t: AtomsTheme) => mode(t, { color: text.default.b3 })}>
-          {labels.toolMoreResults(more)}
-        </Box>
-      ) : null}
-    </Box>
-  );
-}
-
-/** Debug data in a scrolling box of its own, so a long trace leaves the rest of the card in view. */
-function ToolTrace({ value }: { value: unknown }) {
-  const json = useMemo(() => formatTrace(value), [value]);
-  return (
-    <Box
-      component="pre"
-      sx={{ m: 0, fontFamily: monoFont, fontSize: 'inherit', whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto' }}
-    >
-      {json}
-    </Box>
-  );
-}
-
-export function ToolBlock({ data }: BlockRenderProps<ToolCallData>) {
-  const labels = useLabels();
-  const running = data.status === 'running';
-  const items: KeyValueItem[] = data.input.map(([k, v]) => ({ key: k, label: humanizeKey(k), value: formatJsonish(v) }));
-  if (data.results) {
-    const total = data.resultCount ?? data.results.length;
-    items.push({ key: '__returned', label: 'returned', value: <ToolResults results={data.results} total={total} /> });
-  } else if (data.summary) items.push({ key: '__returned', label: 'returned', value: data.summary });
-  else if (data.output !== undefined && !running)
-    items.push({ key: '__returned', label: 'returned', value: formatJsonish(data.output) });
-  if (data.error) {
-    items.push({
-      key: '__error',
-      label: 'error',
-      value: (
-        <Box component="span" sx={(t: AtomsTheme) => mode(t, { color: text.error[3] })}>
-          {data.error}
-        </Box>
-      ),
-    });
-  }
-  // Last, below the answer it explains. Only a debug backend sends one.
-  if (data.httpTrace !== undefined) {
-    items.push({ key: '__trace', label: 'http trace', value: <ToolTrace value={data.httpTrace} /> });
-  }
-  const meta = running ? (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
-      <CircularProgress size={12} color="secondary" />
-      {labels.toolRunning}
-    </Box>
-  ) : data.status === 'error' ? (
-    <Tag variant="error" label={labels.toolFailed} />
-  ) : data.status === 'interrupted' ? (
-    <Tag variant="warning" label={labels.toolInterrupted} />
-  ) : data.durationMs !== undefined ? (
-    formatDuration(data.durationMs)
-  ) : undefined;
-  return (
-    // Folded like thinking: the head says what ran and how it went; the inputs and result are a click away.
-    <BlockShell
-      icon={<WrenchIcon />}
-      title={data.title ?? data.name}
-      meta={meta}
-      busy={running}
-      aria-label={data.name}
-      collapsible={items.length > 0}
-      defaultOpen={false}
-    >
-      {items.length ? <KeyValueList items={items} /> : null}
     </BlockShell>
   );
 }

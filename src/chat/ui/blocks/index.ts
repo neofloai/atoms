@@ -28,7 +28,8 @@ import {
 } from '../../blocks/parsers';
 import { defineBlock } from '../../registry/registry';
 import type { BlockDefinition } from '../../registry/types';
-import { ErrorBlock, SourcesBlock, TextBlock, ThinkingBlock, ToolBlock, UnknownBlock } from './basic';
+import { ErrorBlock, SourcesBlock, TextBlock, ThinkingBlock, UnknownBlock } from './basic';
+import { ToolBlock } from './tool';
 import { ApprovalBlock, ChoiceBlock } from './hitl';
 import { ArtifactBlock, ImageBlock, PlanBlock } from './media';
 import { TableBlock, tableToText } from './table';
@@ -159,7 +160,17 @@ export const defaultBlocks: readonly BlockDefinition[] = [
   planBlock,
 ];
 
-export { TextBlock, ThinkingBlock, ToolBlock, SourcesBlock, ErrorBlock, UnknownBlock, BlockCrashNotice } from './basic';
+export { TextBlock, ThinkingBlock, SourcesBlock, ErrorBlock, UnknownBlock, BlockCrashNotice } from './basic';
+export { ToolBlock } from './tool';
+export {
+  ToolCallOptionsProvider,
+  useToolCallOptions,
+  type ToolCallOptions,
+  type ToolCallView,
+  type ToolCallBuiltInView,
+  type ToolCallViewDefinition,
+  type ToolCallViewProps,
+} from './tool-options';
 export { ApprovalBlock, ChoiceBlock } from './hitl';
 export { ArtifactBlock, ImageBlock, PlanBlock } from './media';
 export { TableBlock, DataTable, tableToText } from './table';

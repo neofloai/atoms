@@ -50,7 +50,9 @@ describe('<AgenticChat> on the v1.2 standard', () => {
     expect(screen.getByText('erp_timeout')).toBeTruthy();
     const labels = screen.getAllByRole('term').map((dt) => dt.textContent);
     expect(labels).toEqual(['query', 'error', 'http trace']);
-    expect(screen.getByText(/"error": "timeout"/)).toBeTruthy();
+    // The trace is a tree; the response body, sent as text, opens as data.
+    fireEvent.click(screen.getByRole('button', { name: /response_body/ }));
+    expect(screen.getByText('"timeout"')).toBeTruthy();
   });
 
   it('shows no http_trace row when the backend sends none', () => {
@@ -62,6 +64,25 @@ describe('<AgenticChat> on the v1.2 standard', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'erp_lookup' }));
     expect(screen.getAllByRole('term').map((dt) => dt.textContent)).toEqual(['query', 'returned']);
+  });
+
+  it('lists the first five results and opens the rest the block carries from "and N more"', () => {
+    const results = Array.from({ length: 10 }, (_, i) => ({ title: `Result ${i + 1}` }));
+    const data: ToolCallData = { name: 'search_v2', status: 'success', input: [['query', 'policies']], results, resultCount: 12 };
+    render(
+      <NeofloThemeProvider defaultMode="light">
+        <ToolBlock {...({ data } as BlockRenderProps<ToolCallData>)} />
+      </NeofloThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'search_v2' }));
+    expect(screen.getByText('Result 5')).toBeTruthy();
+    expect(screen.queryByText('Result 6')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'and 7 more' }));
+    expect(screen.getByText('Result 10')).toBeTruthy();
+    // Two were counted but never sent: said, not offered.
+    expect(screen.getByText('and 2 more')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /more/ })).toBeNull();
   });
 
   it('marks a tool interrupted when the reply ended without its result', async () => {
