@@ -96,6 +96,13 @@ export {
   TextBlock,
   ThinkingBlock,
   ToolBlock,
+  ToolCallOptionsProvider,
+  useToolCallOptions,
+  type ToolCallOptions,
+  type ToolCallView,
+  type ToolCallBuiltInView,
+  type ToolCallViewDefinition,
+  type ToolCallViewProps,
   SourcesBlock,
   ErrorBlock,
   UnknownBlock,
@@ -115,6 +122,7 @@ export {
 // The kit: the same pieces the built-in blocks use, for custom cards that look native.
 export { BlockShell, type BlockShellProps, type BlockTone } from './ui/kit/BlockShell';
 export { KeyValueList, type KeyValueItem } from './ui/kit/KeyValueList';
+export { JsonTree, type JsonTreeProps } from './ui/kit/JsonTree';
 export { Shimmer, PulseDot } from './ui/kit/Shimmer';
 export { ErrorNotice, TurnErrorNotice, RetryButton, safeUrl, formatDuration, useCanRetry } from './ui/kit/helpers';
 export { mode, monoFont, BLOCK_ICON_PX, type AtomsTheme } from './ui/kit/tokens';

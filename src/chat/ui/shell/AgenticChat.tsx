@@ -24,6 +24,7 @@ import { isDev } from '../../core/runtime/env';
 import { ChatComposer, type ChatComposerProps } from './Composer';
 import { ChatThread, useWelcomeOpen } from './ChatThread';
 import { TurnActionsProvider, type TurnActionsOptions } from './TurnActions';
+import { ToolCallOptionsProvider, type ToolCallOptions } from '../blocks/tool-options';
 
 export interface ChatHeaderProps {
   title?: ReactNode;
@@ -187,6 +188,13 @@ export interface AgenticChatProps extends ChatProviderProps {
    * own buttons, and when it was given. Each can be turned off; `false` hides the row.
    */
   turnActions?: TurnActionsOptions | false;
+  /**
+   * The tool cards' views: `views` lists them in the switch's order, a card opening on the first.
+   * Built in are `'readable'`, the rows, and `'json'`, the call and its result as a tree; add your
+   * own as `{ id, label, render }`. One view shows no switch.
+   * @default { views: ['readable', 'json'] }
+   */
+  toolCalls?: ToolCallOptions;
   /** Header title; defaults to the conversation title. */
   title?: ReactNode;
   /**
@@ -257,6 +265,7 @@ function ChatLayout({
   defaultHistoryOpen = navigation !== 'rail',
   header = navigation !== 'rail',
   turnActions,
+  toolCalls,
   title,
   onTitleChange,
   headerActions,
@@ -340,24 +349,26 @@ function ChatLayout({
         <Box aria-hidden onClick={() => setOverlayOpen(false)} sx={{ position: 'absolute', inset: 0, zIndex: 1 }} />
       ) : null}
       <TurnActionsProvider options={turnActions}>
-        <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          {header ? (
-            <Header
-              title={title}
-              actions={headerActions}
-              historyOpen={historyOpen}
-              onToggleHistory={history && !rail ? toggleHistory : undefined}
-            />
-          ) : null}
-          <ChatThread components={components} maxWidth={maxWidth} welcomeComposer={centered ? composer('welcome') : undefined} />
-          {centered ? null : (
-            // The same column as the thread, padding included, so the composer's edges line up with
-            // the messages above it.
-            <Box sx={{ pb: 2, pt: 0.5 }}>
-              <Box sx={{ maxWidth, mx: 'auto', px: 2 }}>{composer('docked')}</Box>
-            </Box>
-          )}
-        </Box>
+        <ToolCallOptionsProvider options={toolCalls}>
+          <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            {header ? (
+              <Header
+                title={title}
+                actions={headerActions}
+                historyOpen={historyOpen}
+                onToggleHistory={history && !rail ? toggleHistory : undefined}
+              />
+            ) : null}
+            <ChatThread components={components} maxWidth={maxWidth} welcomeComposer={centered ? composer('welcome') : undefined} />
+            {centered ? null : (
+              // The same column as the thread, padding included, so the composer's edges line up with
+              // the messages above it.
+              <Box sx={{ pb: 2, pt: 0.5 }}>
+                <Box sx={{ maxWidth, mx: 'auto', px: 2 }}>{composer('docked')}</Box>
+              </Box>
+            )}
+          </Box>
+        </ToolCallOptionsProvider>
       </TurnActionsProvider>
       {rail && history && historyOpen ? (
         <Box
@@ -410,6 +421,7 @@ export function AgenticChat(props: AgenticChatProps) {
     navigation,
     railFooter,
     turnActions,
+    toolCalls,
     defaultHistoryOpen,
     header,
     title,
@@ -439,6 +451,7 @@ export function AgenticChat(props: AgenticChatProps) {
         navigation={navigation}
         railFooter={railFooter}
         turnActions={turnActions}
+        toolCalls={toolCalls}
         defaultHistoryOpen={defaultHistoryOpen}
         header={header}
         title={title}

@@ -136,9 +136,14 @@ export const CHAT_TOPICS: readonly ChatTopicMeta[] = [
     slug: 'customizing',
     title: 'Customizing the UI',
     summary:
-      'Replace parts of `<AgenticChat>` through slots, lay it out yourself, how the empty chat and its suggested prompts behave, add controls to the composer with `ComposerPicker`, and change any string.',
+      'Replace parts of `<AgenticChat>` through slots, lay it out yourself, how the empty chat and its suggested prompts behave, choose the tool cards\' views, add controls to the composer with `ComposerPicker`, and change any string.',
     keywords: [
       'slots',
+      'tool card',
+      'toolCalls',
+      'json view',
+      'JsonTree',
+      'tool call views',
       'components',
       'Welcome',
       'welcome screen',

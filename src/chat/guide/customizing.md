@@ -74,6 +74,31 @@ Each answer ends with a row: thumbs up and thumbs down, copy, ask again on the n
 - **Ask again** asks the answer's question again, as a new turn: the standard has no way to replace an answer. Pass a function to do your own thing.
 - **`turnActions={false}`** hides the row.
 
+## Tool cards
+
+A tool call is one card, folded: its head says what ran and how it went (running, failed, interrupted, or how long it took). Opened, it offers views behind a switch. By default the first is **Readable**, the rows: the inputs, what the tool returned, any error, and a debug backend's `http_trace`; the second is **JSON**, the call and its result exactly as they came, as a tree whose objects and lists fold open. `toolCalls.views` picks the views and their order, and a card opens on the first:
+
+```tsx
+<AgenticChat adapter={adapter} toolCalls={{ views: ['json', 'readable'] }} />
+```
+
+- **One view** shows no switch: `views: ['readable']` is the card without the tree, and `views: ['json']` the tree alone.
+- **A view of your own** is `{ id, label, render }`. `render` gets `data`, the parsed call, and `block`, where `block.data` is the call as it came and `block.toolResult?.data` its result. Return a component for anything with state of its own.
+
+```tsx
+import { AgenticChat, JsonTree, type ToolCallViewDefinition } from '@neofloai/atoms/chat';
+
+const scores: ToolCallViewDefinition = {
+  id: 'scores',
+  label: 'Scores',
+  render: ({ block }) => <JsonTree value={block.toolResult?.data.results} />,
+};
+
+<AgenticChat adapter={adapter} toolCalls={{ views: [scores, 'json', 'readable'] }} />;
+```
+
+`JsonTree` is the tree the JSON view uses, for any payload in a card of your own. `defaultExpandDepth` sets how many levels start open, and strings that hold JSON, as a raw response body does, show as data. The switch's words are the labels `toolViews`, `toolViewJson` and `toolViewReadable`. A chat assembled from the headless layer sets the same options with `ToolCallOptionsProvider`.
+
 ## Header or rail
 
 `navigation` decides how people reach the history and New chat:

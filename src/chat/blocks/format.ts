@@ -54,8 +54,8 @@ export function formatJsonish(value: unknown): string {
 
 const MAX_TRACE_CHARS = 20_000;
 
-/** Strings that hold JSON, as a raw response body does, parsed so they indent with the rest. */
-function expandJsonStrings(value: unknown): unknown {
+/** Strings that hold JSON, as a raw response body does, parsed so they show as data. */
+export function expandJsonStrings(value: unknown): unknown {
   if (typeof value === 'string') {
     const s = value.trim();
     if (!s.startsWith('{') && !s.startsWith('[')) return value;

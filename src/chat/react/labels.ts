@@ -79,6 +79,14 @@ export interface ChatLabels {
   toolInterrupted: string;
   toolResults: (count: number) => string;
   toolMoreResults: (count: number) => string;
+  /** The tool card's view switch, for screen readers. */
+  toolViews: string;
+  toolViewJson: string;
+  toolViewReadable: string;
+  /** A JSON tree branch's size: "4 items". */
+  jsonEntries: (count: number) => string;
+  /** A long JSON tree branch's button for the entries it holds back. */
+  jsonMoreEntries: (count: number) => string;
   rows: (count: number) => string;
   sources: (count: number) => string;
   sourcesTitle: string;
@@ -282,6 +290,11 @@ export const defaultLabels: ChatLabels = {
   toolInterrupted: 'Interrupted',
   toolResults: (n) => (n === 1 ? '1 result' : `${n.toLocaleString()} results`),
   toolMoreResults: (n) => `and ${n.toLocaleString()} more`,
+  toolViews: 'View',
+  toolViewJson: 'JSON',
+  toolViewReadable: 'Readable',
+  jsonEntries: (n) => (n === 1 ? '1 item' : `${n.toLocaleString()} items`),
+  jsonMoreEntries: (n) => `Show ${n.toLocaleString()} more`,
   rows: (n) => (n === 1 ? '1 row' : `${n.toLocaleString()} rows`),
   sources: (n) => (n === 1 ? '1 source' : `${n} sources`),
   sourcesTitle: 'Sources',

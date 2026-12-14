@@ -16,6 +16,7 @@ import {
   RunStatus,
   Shimmer,
   ThreadProvider,
+  ToolCallOptionsProvider,
   UserTurn,
   WelcomeScreen,
   createChatRuntime,
@@ -30,6 +31,7 @@ import {
   type ChatMessage,
   type ContentBlock,
   type StreamEvent,
+  type ToolCallOptions,
 } from '@/src/chat';
 import { chartBlock } from '@/src/chat/charts';
 import { createMockAdapter } from '@/src/chat/mock';
@@ -160,7 +162,32 @@ interface Sample {
   note?: string;
   message: ChatMessage;
   pending?: boolean;
+  /** The tool cards' views for this sample, as `<AgenticChat toolCalls>` would set them. */
+  toolCalls?: ToolCallOptions;
 }
+
+/** A search's call and result, for the tool-card samples. */
+const searchCall = (id: string, extra: Record<string, unknown> = {}) =>
+  linkToolResults(
+    msg(`m-${id}`, [
+      b(`toolu_${id}`, { type: 'tool_use', category: 'tool', tool: 'search_v2', title: 'Search V2', input: { query: 'Acme open invoices Q3' } }),
+      b(`tr_${id}`, {
+        type: 'tool_result',
+        category: 'tool',
+        tool_use_id: `toolu_${id}`,
+        is_error: false,
+        error_code: null,
+        result_count: 2,
+        results: [
+          { title: 'INV-1042', snippet: 'Acme Corp · 12,400 · open', url: null, score: 0.92 },
+          { title: 'INV-1051', snippet: 'Acme Corp · 9,850 · open', url: null, score: 0.87 },
+        ],
+        http_trace: null,
+        ...extra,
+      }),
+    ]),
+    { ended: true },
+  );
 
 const SAMPLES: Sample[] = [
   {
@@ -281,6 +308,53 @@ const SAMPLES: Sample[] = [
       ]),
       { ended: true },
     ),
+  },
+  {
+    id: 'tool-readable',
+    title: 'ToolBlock',
+    note: "toolCalls={{ views: ['readable'] }}: the rows, no tree",
+    message: searchCall('readable'),
+    toolCalls: { views: ['readable'] },
+  },
+  {
+    id: 'tool-own-view',
+    title: 'ToolBlock',
+    note: 'a view of your own first, then the tree',
+    message: searchCall('own'),
+    toolCalls: {
+      views: [
+        {
+          id: 'scores',
+          label: 'Scores',
+          // A field the readable rows leave out, read from the result as it came.
+          render: ({ block }) => {
+            const hits = (block.toolResult?.data.results ?? []) as { title: string; score: number }[];
+            return (
+              <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 2 }}>
+                {hits.map((hit) => (
+                  <Typography key={hit.title} component="li" variant="body2">
+                    {hit.title}: {hit.score}
+                  </Typography>
+                ))}
+              </Stack>
+            );
+          },
+        },
+        'json',
+      ],
+    },
+  },
+  {
+    id: 'tool-trace',
+    title: 'ToolBlock',
+    note: 'a debug backend sends http_trace',
+    message: searchCall('trace', {
+      http_trace: {
+        request: { method: 'POST', url: 'https://search.example.com/v2/query' },
+        status: 200,
+        response_body: '{"hits":2,"took_ms":38}',
+      },
+    }),
   },
   {
     id: 'tool-interrupted',
@@ -730,7 +804,9 @@ export function ChatGallery({ section }: { section: GallerySection }) {
             {SAMPLES.map((s) => (
               <Spec key={s.id} title={s.title} note={s.note}>
                 <ThreadProvider conversationId={`gallery-${s.id}`}>
-                  <SampleBlocks id={s.id} />
+                  <ToolCallOptionsProvider options={s.toolCalls}>
+                    <SampleBlocks id={s.id} />
+                  </ToolCallOptionsProvider>
                 </ThreadProvider>
               </Spec>
             ))}
