@@ -58,7 +58,7 @@ export function registerSearchDocs(server: McpServer): void {
     {
       title: 'Search docs',
       description:
-        'Searches across @neofloai/atoms components, patterns, token categories, the agentic chat guide (`@neofloai/atoms/chat`), Neoflo brand guidelines (logo, brand colours, fonts, theme), the release changelog, and the project intake guide. Takes the words a user would use — "sidebar", "account dropdown", "navbar sidebar", "workspace switcher" — and matches each word on its own, so a query naming two things finds both; hits are ranked best first. Returns a markdown list; brand, guide and release hits include the full guidance inline, others name the tool to call next. Use this when you are not sure which component, pattern, or brand answer you need, or what Atoms calls the thing the user named.',
+        'Searches across @neofloai/atoms components, patterns, token categories, the agentic chat guide (`@neofloai/atoms/chat`), Neoflo brand guidelines (logo, brand colours, fonts, theme), the release changelog, the project intake guide, and client review (review mode in a demo build). Takes the words a user would use — "sidebar", "account dropdown", "navbar sidebar", "workspace switcher" — and matches each word on its own, so a query naming two things finds both; hits are ranked best first. Returns a markdown list; brand, guide and release hits include the full guidance inline, others name the tool to call next. Use this when you are not sure which component, pattern, or brand answer you need, or what Atoms calls the thing the user named.',
       inputSchema: {
         query: z
           .string()
@@ -135,6 +135,18 @@ export function registerSearchDocs(server: McpServer): void {
             'What to find out before building anything, and which framework the answers resolve to.',
           details:
             'Call `start_project` with no arguments to get the questions to ask, then again with the answers to get the build plan. Do not scaffold or write components before that plan exists. `scaffold_app` then creates the project in the user\'s Desktop folder with Atoms, the theme and the brand already wired.',
+        });
+      }
+
+      // Client review is a workflow, not a component: matched on its own
+      // curated keywords, like the intake, and answered inline because no
+      // tool serves it.
+      if (matchesEveryTerm(query, project.review.keywords.join(' '))) {
+        hits.push({
+          kind: 'guide',
+          name: 'Client review',
+          summary: project.review.summary,
+          details: project.review.details,
         });
       }
 

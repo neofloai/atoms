@@ -7,6 +7,7 @@ import {
   templateCommand,
   UI_RULES,
 } from './structure';
+import { REVIEW_COMMANDS, REVIEW_RECIPES, REVIEW_RULES } from './review';
 
 import type {
   ProjectStructure,
@@ -140,6 +141,7 @@ const RULE_GROUPS: readonly StructureRuleGroup[] = [
   { title: 'Data', rules: DATA_RULES },
   { title: 'UI and Atoms', rules: UI_RULES },
   { title: 'Code', rules: CODE_RULES },
+  { title: 'Client review', rules: REVIEW_RULES },
   {
     title: 'Before calling it done',
     rules: [
@@ -185,6 +187,7 @@ const RECIPES: readonly StructureRecipe[] = [
       'Replace `state/` with that template\'s `api/` folder and TanStack Query hooks, as its `AGENTS.md` describes. Changes become mutations against the real API.',
     ],
   },
+  ...REVIEW_RECIPES,
 ];
 
 const COMMANDS: readonly { command: string; does: string }[] = [
@@ -192,6 +195,7 @@ const COMMANDS: readonly { command: string; does: string }[] = [
   { command: 'npm run check', does: 'Typecheck and oxlint.' },
   { command: 'npm run build', does: 'Production build into `dist/`.' },
   { command: 'npm run lint:fix', does: 'Apply oxlint\'s safe fixes.' },
+  ...REVIEW_COMMANDS,
 ];
 
 export const prototypeStructure: ProjectStructure = {

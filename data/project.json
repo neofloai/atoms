@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T12:07:36.388Z",
+  "generatedAt": "2026-12-17T09:40:43.945Z",
   "questions": [
     {
       "id": "purpose",
@@ -309,6 +309,21 @@
             ]
           },
           {
+            "title": "Client review",
+            "rules": [
+              {
+                "rule": "Review mode reaches the app only through `atomsReview()` in `vite.config.ts`. Never import `@neofloai/atoms/review` from `src/`.",
+                "why": "The plugin adds review mode to review builds only, and fails any other build that contains it. An import in `src/` would put it in every build, production included.",
+                "enforcedBy": "oxlint"
+              },
+              {
+                "rule": "Deploy a review build only where a client reviews it: a demo URL or a preview deployment. Production is built with `npm run build`.",
+                "why": "The build decides, not the running app. A production build has no review code at all; a review build on a production URL would show real users the Review button.",
+                "enforcedBy": "review"
+              }
+            ]
+          },
+          {
             "title": "Before calling it done",
             "rules": [
               {
@@ -368,6 +383,23 @@
               "Copy each feature's `model/`, `mocks/` and `components/` across unchanged.",
               "Replace `state/` with that template's `api/` folder and TanStack Query hooks, as its `AGENTS.md` describes. Changes become mutations against the real API."
             ]
+          },
+          {
+            "task": "Get feedback from a client",
+            "steps": [
+              "Build with `npm run build:review` and deploy it to a demo URL. On Vercel or Netlify, set `ATOMS_REVIEW=on` for Preview deployments only, so every preview is a review link and production never is.",
+              "Send the link. The client clicks Review (bottom right, or Shift+R), draws round what they mean, writes what they want and saves. Their notes stay in their browser until they export.",
+              "They export a PDF report for their own team and a `.zip` for you. `?review=off` on the URL hides the Review button for a screen-share."
+            ]
+          },
+          {
+            "task": "Work through a review export",
+            "steps": [
+              "Unzip the export at the project root, outside `src/`: it is input, not code. Its `REVIEW.md` lists every item with its page, its element and its screenshot, and says how to work through them.",
+              "Work one item at a time, Must have first. Find each element from its route, its component names and the text in quotes; the selector is a hint, not something to search for. Open the item's screenshot to see what was drawn.",
+              "A Wording item changes that text and nothing else. A Question is answered under the item, not in code. Never change anything listed under Keep. If an item cannot be found or contradicts another, list it and stop.",
+              "Tick each item's box as it is done. Then run `npm run check` and `npm run build`, and deploy a new review build so the client can check the changes."
+            ]
           }
         ],
         "commands": [
@@ -386,6 +418,14 @@
           {
             "command": "npm run lint:fix",
             "does": "Apply oxlint's safe fixes."
+          },
+          {
+            "command": "npm run dev:review",
+            "does": "Dev server with review mode on, to try it before sending a demo."
+          },
+          {
+            "command": "npm run build:review",
+            "does": "Review build into `dist/`: the app plus review mode. For a demo URL, never production."
           }
         ]
       },
@@ -613,6 +653,21 @@
             ]
           },
           {
+            "title": "Client review",
+            "rules": [
+              {
+                "rule": "Review mode reaches the app only through `atomsReview()` in `vite.config.ts`. Never import `@neofloai/atoms/review` from `src/`.",
+                "why": "The plugin adds review mode to review builds only, and fails any other build that contains it. An import in `src/` would put it in every build, production included.",
+                "enforcedBy": "oxlint"
+              },
+              {
+                "rule": "Deploy a review build only where a client reviews it: a demo URL or a preview deployment. Production is built with `npm run build`.",
+                "why": "The build decides, not the running app. A production build has no review code at all; a review build on a production URL would show real users the Review button.",
+                "enforcedBy": "review"
+              }
+            ]
+          },
+          {
             "title": "Before calling it done",
             "rules": [
               {
@@ -666,6 +721,23 @@
               "Add the mutation to `api/<feature>Queries.ts` with `useMutation`.",
               "In `onSuccess`, invalidate with the feature's key factory — `queryClient.invalidateQueries({ queryKey: invoiceKeys.all })`."
             ]
+          },
+          {
+            "task": "Get feedback from a client",
+            "steps": [
+              "Build with `npm run build:review` and deploy it to a demo URL. On Vercel or Netlify, set `ATOMS_REVIEW=on` for Preview deployments only, so every preview is a review link and production never is.",
+              "Send the link. The client clicks Review (bottom right, or Shift+R), draws round what they mean, writes what they want and saves. Their notes stay in their browser until they export.",
+              "They export a PDF report for their own team and a `.zip` for you. `?review=off` on the URL hides the Review button for a screen-share."
+            ]
+          },
+          {
+            "task": "Work through a review export",
+            "steps": [
+              "Unzip the export at the project root, outside `src/`: it is input, not code. Its `REVIEW.md` lists every item with its page, its element and its screenshot, and says how to work through them.",
+              "Work one item at a time, Must have first. Find each element from its route, its component names and the text in quotes; the selector is a hint, not something to search for. Open the item's screenshot to see what was drawn.",
+              "A Wording item changes that text and nothing else. A Question is answered under the item, not in code. Never change anything listed under Keep. If an item cannot be found or contradicts another, list it and stop.",
+              "Tick each item's box as it is done. Then run `npm run check` and `npm run build`, and deploy a new review build so the client can check the changes."
+            ]
           }
         ],
         "commands": [
@@ -692,6 +764,14 @@
           {
             "command": "npm test",
             "does": "Vitest in watch mode."
+          },
+          {
+            "command": "npm run dev:review",
+            "does": "Dev server with review mode on, to try it before sending a demo."
+          },
+          {
+            "command": "npm run build:review",
+            "does": "Review build into `dist/`: the app plus review mode. For a demo URL, never production."
           }
         ]
       },
@@ -854,5 +934,23 @@
     "body": "The logo is a component and inherits `currentColor`, so there is no asset to add and no light/dark pair to switch between. It belongs at the top of the nav rail; in a customer-branded app it is their name that goes there instead, and the favicon stays theirs too.",
     "code": "import { NeofloLogo } from '@neofloai/atoms';\n\n// Top of the nav rail, above the switcher.\n<NeofloLogo variant=\"full\" size={20} />",
     "language": "tsx"
+  },
+  "review": {
+    "keywords": [
+      "client review",
+      "review mode",
+      "feedback",
+      "client feedback",
+      "demo feedback",
+      "annotate",
+      "annotation",
+      "markup",
+      "draw on page",
+      "review export",
+      "REVIEW.md",
+      "atomsReview"
+    ],
+    "summary": "A client draws on a demo build and writes what they would change; they export a PDF report and a handoff Claude Code works through. Production builds carry none of it.",
+    "details": "Wire it with the Vite plugin, never an import in `src/`: `import { atomsReview } from '@neofloai/atoms/review/vite'` and `plugins: [react(), atomsReview()]` in `vite.config.ts`. Apps from the Atoms templates already have it. `npm run build:review` (`vite build --mode review`, or `ATOMS_REVIEW=on`) builds the app plus review mode for a demo URL; `npm run build` builds production with none of it, and the plugin fails a production build that contains it. On Vercel or Netlify set `ATOMS_REVIEW=on` for Preview deployments only. An export unzips to `REVIEW.md`, `review.json` and `screenshots/`. Work through `REVIEW.md` as it says: Must have first, each element found by its route, component names and quoted text (the selector is a hint), Wording changes only that text, a Question is answered rather than coded, and nothing under Keep changes. The full guide is the Client review page of the Atoms docs (`/review`)."
   }
 }

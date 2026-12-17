@@ -10,6 +10,7 @@
  */
 
 import type { InstallStep } from '@/src/install';
+import type { ReviewGuide } from './review';
 import type { ProjectStructure } from './structure';
 
 /**
@@ -207,4 +208,6 @@ export interface ProjectGuide {
   brandAssets: readonly BrandAsset[];
   /** How the mark gets into the app, which needs no file. */
   logoStep: InstallStep;
+  /** Client review in a template app, as `search_docs` answers it. */
+  review: ReviewGuide;
 }

@@ -44,6 +44,8 @@ Order of operations, and it matters:
 
 9. If the user gives you an Atoms JSON export (a \`.atoms.json\` file from the Atoms Inspector or Atoms Studio), call \`build_from_json\` with it rather than reading it by hand. It returns the code, the components to look up and the gaps.
 
+10. If the user wants a client's feedback on a demo — review mode, a client drawing on the app and writing what they would change — or hands you a \`REVIEW.md\` or a review export to work through, call \`search_docs\` with "client review". Review mode reaches an app only through the \`atomsReview()\` plugin in \`vite.config.ts\`, never an import in \`src/\`, so a production build carries none of it. This is not feedback on chat answers, which is \`get_chat\`.
+
 Use \`search_docs\` when you are not sure which of these to reach for; it also answers brand questions inline. Both it and \`get_component\` take the user's own words — "sidebar" is \`Drawer\`, "topbar" is \`Navbar\`, the avatar's "account dropdown" is \`AccountMenu\`, the sidebar's "workspace switcher" is \`WorkspaceSwitcher\`.`;
 
 /**

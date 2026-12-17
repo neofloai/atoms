@@ -15,6 +15,7 @@
  */
 
 import { BRIEF_QUESTIONS } from './questions';
+import { REVIEW_GUIDE } from './review';
 import {
   BRAND_ASSETS,
   BRAND_ORIGIN,
@@ -153,6 +154,7 @@ export const projectGuide: ProjectGuide = {
   brandOrigin: BRAND_ORIGIN,
   brandAssets: BRAND_ASSETS,
   logoStep: LOGO_STEP,
+  review: REVIEW_GUIDE,
 };
 
 /**

@@ -234,7 +234,7 @@ Some details:
 
 ## 6. The npm package
 
-### Nine doors in: four for the design system, five for the chat
+### Eleven doors in: four for the design system, five for the chat, two for review mode
 
 Apps import from exactly these paths:
 
@@ -249,6 +249,8 @@ Apps import from exactly these paths:
 | `@neofloai/atoms/chat/charts` | The chart blocks, on Recharts |
 | `@neofloai/atoms/chat/mock` | An in-memory backend on the chat standard, with no React |
 | `@neofloai/atoms/chat/conformance` | The backend conformance check, also the `atoms-chat-conformance` command, with no React |
+| `@neofloai/atoms/review/vite` | `atomsReview()`, the Vite plugin that adds review mode to review builds and fails any other build that contains it |
+| `@neofloai/atoms/review` | Review mode itself, mounted by the plugin. App code never imports it |
 
 Importing from `@mui/material` in an app *does* work, and that is exactly the danger: it bypasses the design system without any visible sign. The docs, the MCP server's instructions and a CI check on every code snippet we publish all steer people to these paths.
 
@@ -305,6 +307,15 @@ The agentic chat was a separate package, `@neofloai/agentic-chat`, that followed
 - **One guide, two readers.** The guide is Markdown in `src/chat/guide/`, one file per topic, listed in `index.ts`. The generator copies it into `data/chat.json`. The docs render every topic under `/chat/<slug>`, and the MCP `get_chat` tool serves the same text, so a chat integration written from the MCP and one written from the docs say the same thing.
 
 The backend conformance check followed in v4.4.0. It stayed in `agentic-chat-ui` at first, but there it checked against a frozen copy of the engine, which would drift from the chat backends actually serve. Now it runs on the chat's own engine, ships as `/chat/conformance`, and is the package's one command: a backend team runs `npx --package=github:neofloai/atoms#semver:^4.4.0 atoms-chat-conformance` without adding Atoms to its own dependencies. It imports nothing, and neither the root nor `/chat` carries it, so an app pays nothing for it. The chat's unit tests (the SSE reader, the stream reducer, the runtime, persistence) live in `test/chat/` and run with `npm test`.
+
+### Review mode: feedback drawn on a demo, absent from production
+
+Since v4.10.0 a demo can be reviewed in place. The client clicks Review, draws round what they mean (rectangle, circle, arrow, pen, pin, or a note with no drawing), writes what they want with a type and a priority, and saves. Items stay in their browser (IndexedDB) until they export a print-ready PDF report for their own team and a `.zip` (`REVIEW.md`, `review.json`, screenshots with the drawing on them) that a developer hands to Claude Code. It lives in `src/review/`; the rules are in `.cursor/rules/36-review.mdc`.
+
+- **The build decides, not the running app.** The only way in is `atomsReview()` in the app's `vite.config.ts`. With `--mode review` or `ATOMS_REVIEW=on` it injects a script that mounts review mode; otherwise it injects nothing and fails the build if review mode's marker (`atoms-review-root`) is in the output anyway. The same code is built twice, to two URLs: on Vercel or Netlify the variable is set for Preview deployments only, so every preview is a review link and production has no review code at all. The templates ship the plugin, `dev:review` and `build:review`, and an oxlint ban on importing `@neofloai/atoms/review` from `src/`.
+- **A shadow root, so it touches nothing.** The UI renders inside `<atoms-review-root>` through an internal `ShadowThemeProvider`: its own Emotion cache, CSS variables on `:host`, portals pointed inside, and no colour-scheme storage, so it never restyles the app or flips its mode.
+- **Anchored to elements, without picking them.** The screen becomes a canvas; which element a shape is about is worked out silently from the drawing, and the shape is stored relative to it. Markers follow scroll and resize, and the export names the element by its React component chain (the review build keeps function names), its text and a selector.
+- **Layered like the chat.** `core/` has no React and is what the exports and tests share; `ui/` is built from Atoms components by path; `vite.ts` runs in Node and imports only the marker. `check:treeshake` proves the root and `/chat` never reach review code or `modern-screenshot`, which `/review` loads only by dynamic import when drawing starts.
 
 ---
 

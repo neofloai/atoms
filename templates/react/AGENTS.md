@@ -127,6 +127,13 @@ Each layer imports only from the layers below it. oxlint fails the build on anyt
 6. **Do not add a dependency without asking. Never a second router, data-fetching library, state library, HTTP client, date library or UI kit.**
    Every dependency is code you now maintain. Two of the same kind means every engineer has to learn both.
 
+### Client review
+
+1. **Review mode reaches the app only through `atomsReview()` in `vite.config.ts`. Never import `@neofloai/atoms/review` from `src/`.**
+   The plugin adds review mode to review builds only, and fails any other build that contains it. An import in `src/` would put it in every build, production included. *Checked by oxlint.*
+2. **Deploy a review build only where a client reviews it: a demo URL or a preview deployment. Production is built with `npm run build`.**
+   The build decides, not the running app. A production build has no review code at all; a review build on a production URL would show real users the Review button.
+
 ### Before calling it done
 
 1. **Run `npm run check` (typecheck, lint, format check, tests) and `npm run build`. Both must pass before reporting the work as finished.**
@@ -163,6 +170,19 @@ Each layer imports only from the layers below it. oxlint fails the build on anyt
 1. Add the mutation to `api/<feature>Queries.ts` with `useMutation`.
 2. In `onSuccess`, invalidate with the feature's key factory — `queryClient.invalidateQueries({ queryKey: invoiceKeys.all })`.
 
+### Get feedback from a client
+
+1. Build with `npm run build:review` and deploy it to a demo URL. On Vercel or Netlify, set `ATOMS_REVIEW=on` for Preview deployments only, so every preview is a review link and production never is.
+2. Send the link. The client clicks Review (bottom right, or Shift+R), draws round what they mean, writes what they want and saves. Their notes stay in their browser until they export.
+3. They export a PDF report for their own team and a `.zip` for you. `?review=off` on the URL hides the Review button for a screen-share.
+
+### Work through a review export
+
+1. Unzip the export at the project root, outside `src/`: it is input, not code. Its `REVIEW.md` lists every item with its page, its element and its screenshot, and says how to work through them.
+2. Work one item at a time, Must have first. Find each element from its route, its component names and the text in quotes; the selector is a hint, not something to search for. Open the item's screenshot to see what was drawn.
+3. A Wording item changes that text and nothing else. A Question is answered under the item, not in code. Never change anything listed under Keep. If an item cannot be found or contradicts another, list it and stop.
+4. Tick each item's box as it is done. Then run `npm run check` and `npm run build`, and deploy a new review build so the client can check the changes.
+
 ## Commands
 
 | Command | Does |
@@ -173,3 +193,5 @@ Each layer imports only from the layers below it. oxlint fails the build on anyt
 | `npm run lint:fix` | Apply oxlint's safe fixes. |
 | `npm run format` | Format everything with oxfmt. |
 | `npm test` | Vitest in watch mode. |
+| `npm run dev:review` | Dev server with review mode on, to try it before sending a demo. |
+| `npm run build:review` | Review build into `dist/`: the app plus review mode. For a demo URL, never production. |
