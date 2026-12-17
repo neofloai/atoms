@@ -45,6 +45,7 @@
     "no-restricted-imports": [
       "error",
       {
+        "paths": [{ "name": "@neofloai/atoms/review", "message": "Review mode reaches the app only through atomsReview() in vite.config.ts. Imported here, it would ship in production builds." }],
         "patterns": [
           {
             "group": ["@mui/**", "@emotion/**"],
@@ -78,6 +79,7 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [{ "name": "@neofloai/atoms/review", "message": "Review mode reaches the app only through atomsReview() in vite.config.ts. Imported here, it would ship in production builds." }],
             "patterns": [
               {
                 "group": ["@mui/**", "@emotion/**"],
@@ -118,6 +120,7 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [{ "name": "@neofloai/atoms/review", "message": "Review mode reaches the app only through atomsReview() in vite.config.ts. Imported here, it would ship in production builds." }],
             "patterns": [
               {
                 "group": ["@mui/**", "@emotion/**"],
@@ -155,6 +158,7 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [{ "name": "@neofloai/atoms/review", "message": "Review mode reaches the app only through atomsReview() in vite.config.ts. Imported here, it would ship in production builds." }],
             "patterns": [
               {
                 "group": ["@mui/**", "@emotion/**"],

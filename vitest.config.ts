@@ -3,10 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 /**
- * Unit tests. Only the chat has them: its engine (the SSE reader, the
- * stream reducer, the runtime, persistence) is logic a docs page cannot
- * exercise, while the components are wrappers whose behaviour is MUI's and
- * whose look is checked in the browser on the docs site.
+ * Unit tests, for the logic a docs page cannot exercise: the chat's engine
+ * (the SSE reader, the stream reducer, the runtime, persistence) and review
+ * mode's core (anchors, exports, the zip, storage) and its Vite plugin's
+ * production guard. The components are wrappers whose behaviour is MUI's
+ * and whose look is checked in the browser on the docs site.
  *
  * `@/` resolves to the repo root, as it does for tsc, tsup and Next.
  */

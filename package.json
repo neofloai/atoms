@@ -50,6 +50,15 @@
       "types": "./dist/chat/conformance.d.ts",
       "import": "./dist/chat/conformance.mjs",
       "require": "./dist/chat/conformance.js"
+    },
+    "./review": {
+      "types": "./dist/review.d.mts",
+      "import": "./dist/review.mjs"
+    },
+    "./review/vite": {
+      "types": "./dist/review/vite.d.ts",
+      "import": "./dist/review/vite.mjs",
+      "require": "./dist/review/vite.js"
     }
   },
   "main": "./dist/index.js",
@@ -88,6 +97,7 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@fontsource/dm-mono": "^5.3.0",
@@ -98,7 +108,8 @@
     "@mui/x-data-grid": "^9.11.0",
     "@mui/x-date-pickers": "^9.11.0",
     "@phosphor-icons/react": "^2.1.10",
-    "dayjs": "^1.11.21"
+    "dayjs": "^1.11.21",
+    "modern-screenshot": "^4.7.0"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
@@ -106,7 +117,8 @@
     "@radix-ui/react-slot": "^1.2.3",
     "react-markdown": "^10.1.0",
     "recharts": "^2.12.0 || ^3.0.0",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "vite": ">=6.0.0"
   },
   "peerDependenciesMeta": {
     "@radix-ui/react-slot": {
@@ -120,10 +132,12 @@
     },
     "remark-gfm": {
       "optional": true
+    },
+    "vite": {
+      "optional": true
     }
   },
   "devDependencies": {
-    "@emotion/cache": "^11.14.0",
     "@modelcontextprotocol/sdk": "^1.0.4",
     "@mui/icons-material": "^9.2.0",
     "@mui/material-nextjs": "^9.1.1",
@@ -148,6 +162,7 @@
     "tsup": "^8.5.1",
     "tsx": "^4.19.2",
     "typescript": "^5",
+    "vite": "^8.3.5",
     "vitest": "^4.1.12"
   }
 }

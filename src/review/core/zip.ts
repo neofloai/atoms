@@ -1,7 +1,10 @@
 /**
  * A minimal zip writer: stored entries (no compression), enough to hand a
- * designer's JSON and screenshot over as one file. PNG is already
- * compressed, and the JSON is small next to it.
+ * review's Markdown, JSON and screenshots over as one file. PNG is already
+ * compressed, and the text is small next to it.
+ *
+ * Shared with the Atoms Inspector, which zips its handover export with it
+ * (`extension/` imports it from here; nothing here imports from there).
  */
 
 const CRC_TABLE = (() => {
@@ -27,7 +30,14 @@ function dosDateTime(date: Date): [number, number] {
   return [time, day];
 }
 
-export async function zip(files: { name: string; data: Blob | string }[]): Promise<Blob> {
+/** A file to put in a zip: its path inside the archive and its contents. */
+export interface ZipEntry {
+  name: string;
+  data: Blob | string;
+}
+
+/** The files as one zip archive. */
+export async function zip(files: readonly ZipEntry[]): Promise<Blob> {
   const encoder = new TextEncoder();
   const [time, day] = dosDateTime(new Date());
   const parts: BlobPart[] = [];

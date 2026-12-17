@@ -7,6 +7,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { IconContext } from '@/src/icons/glyphs';
 import { neofloTheme } from '@/src/theme';
+import { NEOFLO_ICON_DEFAULTS } from './options';
 import './fonts';
 
 /**
@@ -26,25 +27,6 @@ interface NeofloThemeProviderProps {
    */
   defaultMode?: NeofloColorMode;
 }
-
-/**
- * Defaults applied to every Phosphor icon rendered inside Neoflo apps.
- *
- *   - `size: 24`     matches `radius.xl` and the design system's default
- *                    control glyph size.
- *   - `weight: regular`  is Phosphor's default and matches the design.
- *   - `color: currentColor`  lets icons inherit the parent text colour,
- *                    which is already driven by MUI palette/text tokens.
- *
- * Consumers can override per-instance (`<ShieldCheckIcon size={16} />`) or
- * scope a different default by nesting another `IconContext.Provider`.
- */
-const NEOFLO_ICON_DEFAULTS = {
-  size: 24,
-  weight: 'regular',
-  color: 'currentColor',
-  mirrored: false,
-} as const;
 
 /**
  * Root client provider for Atoms.

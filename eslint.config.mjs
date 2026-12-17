@@ -53,6 +53,49 @@ const NO_REACT = [
   },
 ];
 
+/**
+ * Review mode (`src/review/`): the same rule as the chat — Atoms components
+ * by their own module, never MUI, never a public barrel — plus two of its
+ * own. `core/` and the Vite plugin have no React (the plugin runs in Node;
+ * the core is shared by both), and only `core/` may read tokens without a
+ * component. Nothing in review mode reaches the chat or the extension.
+ */
+const REVIEW_RESTRICTED = [
+  {
+    group: ["@mui/*", "@emotion/*"],
+    message:
+      "Review mode builds on Atoms components (`@/src/components/<Name>`); its theme comes from `@/src/theme/ShadowThemeProvider`.",
+  },
+  {
+    group: ["@neofloai/atoms/*"],
+    message: "Import the Atoms module by path (`@/src/...`), not the package's own public entry.",
+  },
+  {
+    group: ["@/src/chat", "@/src/chat/*", "recharts"],
+    message: "Review mode is its own entry: it never reaches the chat or its charts.",
+  },
+  {
+    group: ["**/extension/**"],
+    message: "Nothing in `src/` imports from the extension; the extension imports from `src/`.",
+  },
+];
+const REVIEW_HEADLESS = [
+  {
+    group: [
+      "react",
+      "react-dom",
+      "react/*",
+      "react-dom/*",
+      "@/src/components/*",
+      "@/src/icons/*",
+      "@/src/theme",
+      "@/src/theme/*",
+    ],
+    message:
+      "`src/review/core/` and the Vite plugin have no React: the plugin runs in Node, and the core is what the exports and tests share. Tokens are allowed.",
+  },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -142,6 +185,21 @@ const eslintConfig = defineConfig([
         "error",
         { paths: CHAT_PATHS, patterns: [...CHAT_RESTRICTED, ...NO_RECHARTS, ...NO_STYLED, ...NO_REACT] },
       ],
+    },
+  },
+  // ── Review mode (`src/review/`) ─────────────────────────────────────
+  // Flat config does not merge `no-restricted-imports`, so the headless
+  // block repeats the patterns of the one before it and adds its own.
+  {
+    files: ["src/review/**", "test/review/**"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: CHAT_PATHS, patterns: REVIEW_RESTRICTED }],
+    },
+  },
+  {
+    files: ["src/review/core/**", "src/review/vite.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: CHAT_PATHS, patterns: [...REVIEW_RESTRICTED, ...REVIEW_HEADLESS] }],
     },
   },
 ]);

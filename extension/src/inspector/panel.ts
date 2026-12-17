@@ -16,7 +16,7 @@ import { boxModel } from './measure';
 import { atomsAncestors, hostRoot, readProps, toJsx, type AtomsComponent } from './react';
 import { rows, scanDrift, VISUAL_KEY, type DriftHit, type Row } from './rows';
 import { lookupInset, resolveDeclared, type Match, type Mode } from './tokens';
-import { zip } from '../shared/zip';
+import { zip } from '../../../src/review/core/zip';
 
 type Tab = 'tokens' | 'css' | 'atoms';
 export type ModeSetting = 'auto' | Mode;

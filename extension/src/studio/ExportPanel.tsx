@@ -5,7 +5,7 @@
  */
 import * as React from 'react';
 import { asset, byIndex, saveVersion, type Screen, type Version } from '../shared/db';
-import { zip } from '../shared/zip';
+import { zip } from '../../../src/review/core/zip';
 import { download, fileName } from './files';
 import { diff, finalize, liveDeviations, upgrade } from './model';
 import { Button, CommitInput } from './ui';
