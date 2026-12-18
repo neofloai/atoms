@@ -29,8 +29,21 @@ const CHAT_ENTRIES = {
   'chat/conformance': 'src/chat/conformance.ts',
 };
 
+/**
+ * Review mode's entry points. `review` is the browser half (the UI, which
+ * loads `modern-screenshot` with `import()` when someone draws);
+ * `review/vite` is the Vite plugin, which runs in Node and is the only way
+ * review mode reaches an app. Neither is reached from the root barrel or
+ * from `/chat` — `check:treeshake` proves it — so an app's production
+ * bundle never carries them.
+ */
+const REVIEW_ENTRIES = {
+  review: 'src/review/index.ts',
+  'review/vite': 'src/review/vite.ts',
+};
+
 /** Every public entry point — the only paths `exports` lets a consumer import. */
-const PUBLIC_ENTRIES = { ...CORE_ENTRIES, ...CHAT_ENTRIES };
+const PUBLIC_ENTRIES = { ...CORE_ENTRIES, ...CHAT_ENTRIES, ...REVIEW_ENTRIES };
 
 /**
  * One extra ESM entry per component, so esbuild splits each into its own
@@ -81,6 +94,11 @@ const shared: Options = {
     'remark-gfm',
     '@radix-ui/react-slot',
     'recharts',
+    // Review mode's screenshot library: a dependency, but loaded with
+    // `import()` by review builds only, so it stays the app's to bundle.
+    'modern-screenshot',
+    // The review plugin's host. Only its types are imported.
+    'vite',
   ],
   outDir: 'dist',
 };
@@ -105,6 +123,19 @@ export default defineConfig([
     splitting: false,
     treeshake: true,
     dts: { entry: CORE_ENTRIES },
+  },
+  {
+    // The Vite plugin also ships as CommonJS, for a `vite.config` that is
+    // loaded with `require`. It is one Node file; the browser half of
+    // review mode is ESM only, since only a bundler ever loads it.
+    ...shared,
+    entry: { 'review/vite': REVIEW_ENTRIES['review/vite'] },
+    format: ['cjs'],
+    platform: 'node',
+    splitting: false,
+    treeshake: true,
+    // `.d.ts` beside the `.js`, for a `require` consumer's types.
+    dts: { entry: { 'review/vite': REVIEW_ENTRIES['review/vite'] } },
   },
   {
     // The chat's CommonJS build is split, unlike the core one: its

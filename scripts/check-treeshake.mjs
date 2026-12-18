@@ -15,6 +15,7 @@
  */
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { builtinModules } from 'node:module';
 import * as esbuild from 'esbuild';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -158,6 +159,57 @@ for (const [name, code] of [['the root entry', all], ['/chat', chatEverything]])
   if (code.includes(CONFORMANCE_MARK)) {
     failures.push(`${name} carries the backend conformance check, which belongs to /chat/conformance only`);
   }
+}
+
+// ── Review mode ────────────────────────────────────────────────────────
+//
+// Review mode ships only in a demo build, through the Vite plugin. Neither
+// the root entry nor the chat may carry it or its screenshot library. The
+// plugin (`/review/vite`) runs in Node, so it reaches nothing but Node's
+// own modules. `/review` loads the screenshot library only through a
+// dynamic import, on the first drawing, so a reviewer who never draws
+// never downloads it. The review UI's custom element name marks its code:
+// it is a string literal that survives minification, and it is the same
+// marker the plugin fails a production build on.
+const REVIEW_MARK = 'atoms-review-root';
+const SCREENSHOTS = 'modern-screenshot';
+
+/** Every package `code` loads with a dynamic `import()`. */
+function dynamicPackages(code) {
+  const found = new Set();
+  for (const [, source] of code.matchAll(/import\(\s*"([^"]+)"\s*\)/g)) {
+    if (!source.startsWith('.')) found.add(source);
+  }
+  return found;
+}
+
+for (const [name, code] of [['the root entry', all], ['/chat', chatEverything]]) {
+  if (code.includes(REVIEW_MARK)) failures.push(`${name} carries review mode, which belongs to /review only`);
+  if (reaches(importedPackages(code), SCREENSHOTS) || reaches(dynamicPackages(code), SCREENSHOTS)) {
+    failures.push(`${name} reaches ${SCREENSHOTS}, review mode's screenshot library`);
+  }
+}
+
+const review = await bundle("export * from './dist/review.mjs';");
+if (!review.includes(REVIEW_MARK)) {
+  failures.push('/review lacks its own element name — the review check has lost its control');
+}
+if (reaches(importedPackages(review), SCREENSHOTS)) {
+  failures.push(`/review imports ${SCREENSHOTS} up front; it must load it with import() when drawing starts`);
+}
+if (!reaches(dynamicPackages(review), SCREENSHOTS)) {
+  failures.push(`/review never loads ${SCREENSHOTS} — the screenshot check has lost its control`);
+}
+
+const plugin = await bundle("export * from './dist/review/vite.mjs';");
+// The build may write a builtin with or without its `node:` prefix.
+const isBuiltin = (source) => source.startsWith('node:') || builtinModules.includes(source);
+const pluginPackages = [...importedPackages(plugin), ...dynamicPackages(plugin)].filter((source) => !isBuiltin(source));
+if (pluginPackages.length > 0) {
+  failures.push(`/review/vite runs in Node and must import only Node's own modules, but imports ${pluginPackages.join(', ')}`);
+}
+if (!plugin.includes(REVIEW_MARK)) {
+  failures.push('/review/vite lacks the marker it guards production builds with — the plugin check has lost its control');
 }
 
 if (failures.length) {

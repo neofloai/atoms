@@ -1,0 +1,60 @@
+---
+description: Rules for review mode — src/review, its Vite plugin, its docs page and tests
+globs: ["src/review/**", "app/(docs)/review/**", "test/review/**", "src/project/review.ts"]
+---
+
+# Review mode
+
+`src/review/` is review mode: a client draws on a demo build of an app, writes what they would change, and exports a PDF report and a handoff Claude Code works through. It is a feature built *on* Atoms components, like the chat, so the component rules (`30-components.mdc`) do not apply to it, and these do.
+
+## The guarantee: production never carries it
+
+Everything here serves one promise: **a production build has no review code at all**, not review code switched off.
+
+- **The only way in is the Vite plugin** (`src/review/vite.ts`, `@neofloai/atoms/review/vite`). In review mode (`--mode review` or `ATOMS_REVIEW=on`) it injects one inline script that imports a virtual module, which mounts review mode. Otherwise it injects nothing.
+- **The plugin checks its own promise.** In a non-review build, `generateBundle` fails if any chunk contains `REVIEW_HOST_TAG` (`atoms-review-root`), the custom element review mode mounts. That string is the marker: keep it a literal in the code that mounts the UI, and never write it anywhere an app's own code could pick it up.
+- **Never add a runtime switch** (a hostname check, a flag) as the way prod is told apart. A runtime check means the code is in the prod files. `hosts` exists only as a second guard for a review build deployed by mistake.
+- **App code never imports `@neofloai/atoms/review`.** The templates' oxlint bans it from `src/`; `REVIEW_RULES` in `src/project/review.ts` says so in their AGENTS.md.
+
+## Entry points and layers
+
+| Subpath | File | Reaches |
+|---|---|---|
+| `@neofloai/atoms/review` | `src/review/index.ts` | `ui/`, `core/`; `modern-screenshot` only by dynamic `import()` |
+| `@neofloai/atoms/review/vite` | `src/review/vite.ts` | `core/schema.ts` and Node's own modules; `vite` as types only |
+
+| Folder | What it is | May import |
+|---|---|---|
+| `core/` | Schema, anchors, React fiber reading, route watcher, capture, compose, store, session, zip, exports | `@/src/tokens` and nothing else of Atoms; no React |
+| `ui/` | The shadow-root UI: launcher, toolbar, draw layer, markers, composer, panel, dialogs | `core/`, React, Atoms components by path, glyphs from `@/src/icons/glyphs`, `ShadowThemeProvider` |
+
+`eslint.config.mjs` enforces both: no `@mui/*` or `@emotion/*` anywhere here, no React in `core/` or `vite.ts`, and nothing from the chat or the extension. `check:treeshake` proves the rest on every build: the root and `/chat` never carry review code or the screenshot library, `/review/vite` imports only Node's modules, and `/review` loads the screenshot library only by dynamic import.
+
+## Isolation in someone else's page
+
+The UI renders in an open shadow root on `<atoms-review-root>`, through `ShadowThemeProvider` (`src/theme/`, internal). It keeps both directions clean: the app's CSS never reaches the UI and the UI never restyles the app or flips its colour scheme.
+
+- **Styles and variables live in the shadow root.** Emotion's cache inserts there; CSS variables are declared on `:host`, never `:root`.
+- **Portals stay inside.** Popover, Popper and Modal default their `container` to the UI's root. A new component that portals some other way must be pointed there too, or it renders unstyled in `<body>`.
+- **No storage the app reads.** `storageManager={null}` keeps the scheme out of `localStorage`. Review data lives in IndexedDB database `atoms-review`, keyed by project; the on/off state in `sessionStorage` under `atoms-review:*`.
+- **Fonts come from `ui/fonts.ts`, not `src/theme/fonts.ts`.** A module two entries import becomes a shared chunk, and a chunk with no exports is dropped by the app's bundler, which would cost every app its fonts. `test/review/plugin.test.ts` keeps the two lists equal.
+- **Never anchor to review mode's own UI.** Anything that searches the page (`pageElementAt`, `resolveAnchor`) skips the host tag.
+
+## Anchors
+
+A shape is stored relative to the element it was drawn on, so markers follow scroll and resize. `core/anchor.ts` picks the element silently: there is no hover highlight and no element picking, by design. Re-finding tries the selector (tag checked), then `data-testid`, then tag and text with the component chain breaking ties. An item none of whose elements is found is "Not on the page now"; its screenshot still carries the context.
+
+## Exports
+
+`core/export/` builds every format from one `ReviewDocument` (`buildDocument`): the report HTML (print-ready, colours from tokens), `REVIEW.md` for agents and Markdown for people, and the handoff zip. `REVIEW_FORMAT_VERSION` versions `review.json`: bump it on any change to its shape, and keep reading older versions once import exists.
+
+- `REVIEW.md` is an instruction to an agent. Its "How to work through this review" text and the "Work through a review export" recipe in `src/project/review.ts` must agree.
+- No export names elements, components or selectors. A review is subjective, what the client thinks and would change, not a technical report: the screenshot shows what was marked, and code names read as noise. Anchors stay in `review.json` and in storage, where they place the markers.
+- Everything the reviewer typed is escaped in the report (`escapeHtml`). Never build report HTML from unescaped item text.
+- Item numbers are never reused, so a sent report stays true after an item is deleted.
+
+## Tests and docs
+
+- Logic is tested in `test/review/` with vitest (`npm test`): anchors, exports, the zip, the session on `memoryStore`, the plugin's hooks called directly, and a jsdom mount smoke test. Files that need Node's `Blob` run with `// @vitest-environment node`.
+- The docs page is `app/(docs)/review/page.tsx`; its Try it button imports `ui/mount` dynamically so no other docs page carries review mode. Verify it with curl or the dev log.
+- `search_docs` answers from `REVIEW_GUIDE` in `src/project/review.ts`, through `data/project.json`. Run `npm run generate` after editing it.

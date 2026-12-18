@@ -1,4 +1,5 @@
 import { ATOMS_VERSION } from '../release/version';
+import { REVIEW_COMMANDS, REVIEW_RECIPES, REVIEW_RULES } from './review';
 
 /**
  * The project structure every Atoms React app is built in, and the rules
@@ -309,6 +310,7 @@ const RULE_GROUPS: readonly StructureRuleGroup[] = [
   { title: 'Data', rules: DATA_RULES },
   { title: 'UI and Atoms', rules: UI_RULES },
   { title: 'Code', rules: CODE_RULES },
+  { title: 'Client review', rules: REVIEW_RULES },
   {
     title: 'Before calling it done',
     rules: [
@@ -359,6 +361,7 @@ const RECIPES: readonly StructureRecipe[] = [
       'In `onSuccess`, invalidate with the feature\'s key factory — `queryClient.invalidateQueries({ queryKey: invoiceKeys.all })`.',
     ],
   },
+  ...REVIEW_RECIPES,
 ];
 
 const COMMANDS: readonly { command: string; does: string }[] = [
@@ -368,6 +371,7 @@ const COMMANDS: readonly { command: string; does: string }[] = [
   { command: 'npm run lint:fix', does: 'Apply oxlint\'s safe fixes.' },
   { command: 'npm run format', does: 'Format everything with oxfmt.' },
   { command: 'npm test', does: 'Vitest in watch mode.' },
+  ...REVIEW_COMMANDS,
 ];
 
 export const projectStructure: ProjectStructure = {

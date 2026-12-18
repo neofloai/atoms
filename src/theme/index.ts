@@ -1,17 +1,16 @@
 'use client';
 
 import { createTheme } from '@mui/material/styles';
-import { radius } from '@/src/tokens';
-import { darkPalette, lightPalette } from './palette';
-import { shadows } from './shadows';
-import { neofloTypography } from './typography';
+import { neofloThemeOptions } from './options';
 
 /**
  * Neoflo MUI theme.
  *
- * Built from raw values in `src/tokens/`. Lives in a `'use client'`
- * module so `createTheme` is evaluated in a client context, preventing
- * RSC serialisation errors when imported from the root layout.
+ * Built from raw values in `src/tokens/`, through `neofloThemeOptions`
+ * (`./options.ts`), which review mode's shadow-root theme also builds
+ * from. Lives in a `'use client'` module so `createTheme` is evaluated in
+ * a client context, preventing RSC serialisation errors when imported
+ * from the root layout.
  *
  * Composition:
  *   - colour schemes: light + dark (palette derived from semantic tokens)
@@ -51,38 +50,6 @@ import { neofloTypography } from './typography';
  * `Skeleton` keeps its own hand-written reduced-motion rules on top of
  * this, so it stays correct for consumers who bring their own theme.
  */
-export const neofloTheme = createTheme({
-  cssVariables: {
-    colorSchemeSelector: 'data',
-  },
-  defaultColorScheme: 'light',
-  motion: {
-    reducedMotion: 'system',
-  },
-  colorSchemes: {
-    light: {
-      palette: lightPalette,
-    },
-    dark: {
-      palette: darkPalette,
-    },
-  },
-  typography: neofloTypography,
-  components: {
-    MuiTypography: {
-      defaultProps: {
-        // MUI maps the variants it knows to an element and anything else
-        // to a `span`. `body0` is body copy like `body1`, so it gets the
-        // same paragraph. MUI falls back to its own map for every other
-        // variant, so this one entry is the whole override.
-        variantMapping: { body0: 'p' },
-      },
-    },
-  },
-  shadows,
-  shape: {
-    borderRadius: radius.sm,
-  },
-});
+export const neofloTheme = createTheme(neofloThemeOptions);
 
 export default neofloTheme;

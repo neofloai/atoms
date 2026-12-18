@@ -19,6 +19,43 @@ import type { Release } from './types';
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: '4.10.0',
+    tag: 'v4.10.0',
+    title: 'clients review a demo by drawing on it',
+    date: '2026-12-17',
+    headline:
+      'Review mode: a client draws on a demo build, writes what they would change, and exports a PDF report for their team and a handoff Claude Code works through. It reaches an app only through the `atomsReview()` Vite plugin, in review builds, and a production build that contains it fails.',
+    summary:
+      'A minor release; nothing is removed or renamed, and an app that does not add the plugin sees no change. Two new subpaths: `@neofloai/atoms/review/vite`, the plugin, and `@neofloai/atoms/review`, the review UI the plugin mounts, which app code never imports. The templates are wired for it: `npm run build:review` builds a demo with review mode, `npm run build` builds production without it.',
+    changes: [
+      {
+        kind: 'added',
+        summary:
+          '`atomsReview()` from `@neofloai/atoms/review/vite`. With `--mode review` or `ATOMS_REVIEW=on` it adds review mode to the page and keeps component names through minification; otherwise it adds nothing, and fails the build if review mode is in the output anyway. `hosts` keeps review mode dormant on any host not listed.',
+        scope: ['atomsReview', 'review'],
+      },
+      {
+        kind: 'added',
+        summary:
+          'Review mode itself: a Review button, then a canvas with rectangle, circle, arrow, pen, pin and note tools; a card for the type (Change, Add, Bug, Wording, Question, Keep), the words and a priority; numbered markers that stay on their element; a list by page. Notes stay in the browser (IndexedDB) until exported as a PDF report, a `.zip` with `REVIEW.md`, `review.json` and screenshots, or Markdown on the clipboard.',
+        scope: ['mountReview', 'review'],
+      },
+      {
+        kind: 'added',
+        summary:
+          'Templates: `atomsReview()` in `vite.config.ts`, the `dev:review` and `build:review` scripts, an oxlint rule against importing `@neofloai/atoms/review` from `src/`, and a Client review section in AGENTS.md.',
+      },
+      {
+        kind: 'changed',
+        summary:
+          '`modern-screenshot` and `@emotion/cache` are dependencies. The screenshot library is loaded only by review mode, when drawing starts; nothing else imports it.',
+      },
+    ],
+    migration: [
+      'Nothing has to change. To add review mode to an existing Vite app, add `atomsReview()` to its plugins and the two scripts from the Client review docs page. A project on `#semver:^4.x` moves to this release with `npm install github:neofloai/atoms#semver:^4.10.0`.',
+    ],
+  },
+  {
     version: '4.9.0',
     tag: 'v4.9.0',
     title: 'tool cards switch between readable and JSON',
