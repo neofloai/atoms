@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { exportName, handoffZip, peopleMarkdown } from '@/src/review/core/export/bundle';
-import { buildDocument, describeShape, groupByPage, screenshotFile } from '@/src/review/core/export/document';
+import { buildDocument, groupByPage, screenshotFile } from '@/src/review/core/export/document';
 import { itemMarkdown, reviewMarkdown } from '@/src/review/core/export/markdown';
 import { escapeHtml, reportHtml } from '@/src/review/core/export/report';
 import { REVIEW_FORMAT, REVIEW_FORMAT_VERSION } from '@/src/review/core/schema';
 
-import { buttonAnchor, bytesOf, makeItem, META, PROJECT, rectAround } from './fixtures';
+import { bytesOf, makeItem, META, PROJECT } from './fixtures';
 
 const NOW = new Date('2026-12-17T15:00:00.000Z');
 const URL_ = 'https://demo.example.com';
@@ -65,22 +65,6 @@ describe('review.json', () => {
   });
 });
 
-describe('shapes in words', () => {
-  it('names the element, its props and the components around it', () => {
-    expect(describeShape(rectAround('Approve'))).toBe('Box around `Button` "Approve" (appearance=outline) in `InvoiceActions`');
-  });
-
-  it('says where an arrow goes from and to', () => {
-    const arrow = {
-      kind: 'arrow' as const,
-      points: [],
-      from: buttonAnchor('Reject', { selector: 'main > button:nth-of-type(1)' }),
-      anchor: buttonAnchor('More', { selector: 'main > button:nth-of-type(3)', components: [] }),
-    };
-    expect(describeShape(arrow)).toBe('Arrow from `Button` "Reject" (appearance=outline) in `InvoiceActions` to `<button>` "More"');
-  });
-});
-
 describe('REVIEW.md', () => {
   const md = reviewMarkdown(buildDocument(review()), 'agent');
 
@@ -92,19 +76,19 @@ describe('REVIEW.md', () => {
     expect(md).toContain('> Strong start. Approvals need work.');
   });
 
-  it('lists items as a checklist under their page, with what an agent needs', () => {
+  it('lists items as a checklist under their page, with what an agent needs and no element names', () => {
     expect(md).toContain('## Invoice INV-0042 · `/invoices/INV-0042`');
     expect(md).toContain('### [ ] 1. Should have · Change\n\n> Approve is hard to find.\n> Make it the main button.');
-    expect(md).toContain('  Selector: `main > button:nth-of-type(2)`');
     expect(md).toContain('- Text now: "Submit"\n- Text wanted: "Send for approval"');
     expect(md).toContain('### [ ] 5. Question');
     expect(md).toContain('- Screenshot: screenshots/05-invoice-inv-0042.png');
+    expect(md).not.toMatch(/Selector|Box around|InvoiceActions/);
   });
 
   it('puts whole-app items and keeps in sections of their own', () => {
     expect(md).toContain('## Whole app\n\n### [ ] 3. Must have · Add');
     expect(md).toContain('## Keep (do not change)');
-    expect(md).toMatch(/- \*\*4\.\*\* Invoice INV-0042 \(`\/invoices\/INV-0042`\)\. Box around .* Love the status pills\./);
+    expect(md).toMatch(/- \*\*4\.\*\* Invoice INV-0042 \(`\/invoices\/INV-0042`\)\. Love the status pills\./);
     expect(md).not.toContain('### [ ] 4.');
   });
 
@@ -143,6 +127,11 @@ describe('the report', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html).toContain('data:image/png;base64,AAAA');
     expect(html).toContain('@page');
+  });
+
+  it('names no elements', () => {
+    const html = reportHtml(buildDocument(review()), new Map());
+    expect(html).not.toMatch(/Box around|InvoiceActions/);
   });
 });
 

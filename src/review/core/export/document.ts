@@ -8,7 +8,7 @@ import { pageKey } from '../route';
 import { REVIEW_FORMAT, REVIEW_FORMAT_VERSION } from '../schema';
 import { PRIORITIES, FEEDBACK_TYPES } from '../vocabulary';
 
-import type { Anchor, FeedbackType, PageRef, Priority, ReviewDocument, ReviewItem, ReviewMeta, ReviewProject, Shape } from '../schema';
+import type { FeedbackType, PageRef, Priority, ReviewDocument, ReviewItem, ReviewMeta, ReviewProject } from '../schema';
 
 /** What every export is built from. */
 export interface ExportInput {
@@ -83,38 +83,6 @@ export function countItems(items: readonly ReviewItem[]): { total: number; byPri
     if (item.priority) byPriority[item.priority] += 1;
   }
   return { total: items.length, byPriority, byType };
-}
-
-/** An element in a sentence: `Button` "Approve" (appearance=outline) in `InvoiceActions` › `InvoiceDetailPage`. */
-export function describeAnchor(anchor: Anchor): string {
-  const [inner, ...outer] = anchor.components;
-  const name = anchor.text || anchor.label;
-  const quoted = name ? ` "${name}"` : '';
-  if (!inner) return `\`<${anchor.tag}>\`${quoted}`;
-  const props = inner.props
-    ? ` (${Object.entries(inner.props)
-        .map(([k, v]) => `${k}=${v}`)
-        .join(', ')})`
-    : '';
-  const within = outer.length ? ` in ${outer.map((c) => `\`${c.name}\``).join(' › ')}` : '';
-  return `\`${inner.name}\`${quoted}${props}${within}`;
-}
-
-/** A shape in a sentence: "Circle around …", "Arrow from … to …". */
-export function describeShape(shape: Shape): string {
-  const on = describeAnchor(shape.anchor);
-  switch (shape.kind) {
-    case 'rect':
-      return `Box around ${on}`;
-    case 'ellipse':
-      return `Circle around ${on}`;
-    case 'pin':
-      return `Pin on ${on}`;
-    case 'pen':
-      return `Drawing over ${on}`;
-    case 'arrow':
-      return shape.from && shape.from.selector !== shape.anchor.selector ? `Arrow from ${describeAnchor(shape.from)} to ${on}` : `Arrow pointing at ${on}`;
-  }
 }
 
 /** The whole review as `review.json`. */

@@ -77,7 +77,7 @@ export async function reportDocument(input: ExportInput, readShot: ShotReader): 
   return reportHtml(doc, images, fontFaceCss());
 }
 
-/** The review as Markdown for people (Slack, email): no images, no selectors. */
+/** The review as Markdown for people (Slack, email): no images, no file paths. */
 export function peopleMarkdown(input: ExportInput): string {
   return reviewMarkdown(buildDocument(input), 'people');
 }

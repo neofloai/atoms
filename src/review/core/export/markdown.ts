@@ -2,16 +2,18 @@
  * The review as Markdown, for two readers.
  *
  *   - `REVIEW.md`, for an AI agent working in the app's repo: the items as
- *     a checklist, each with its page, the elements it was drawn on, a
- *     selector hint and its screenshot, under instructions on how to work
- *     through them. Keep items are constraints, not tasks, so they get a
- *     section of their own.
+ *     a checklist, each with its page, the reviewer's words and its
+ *     screenshot, under instructions on how to work through them. Keep
+ *     items are constraints, not tasks, so they get a section of their own.
  *   - "Copy as Markdown", for people in Slack or email: the same items,
- *     without selectors, file paths or instructions.
+ *     without file paths or instructions.
+ *
+ * Neither names elements, components or selectors. The screenshot shows
+ * what was marked, and those names read as noise to everyone.
  */
 import { pageKey } from '../route';
 import { isRanked, priorityLabel, typeLabel } from '../vocabulary';
-import { appItems, countItems, describeShape, formatDate, groupByPage } from './document';
+import { appItems, countItems, formatDate, groupByPage } from './document';
 
 import type { ReviewDocument, ReviewItem } from '../schema';
 
@@ -37,10 +39,6 @@ function quote(text: string): string {
 /** One line per thing an agent needs to act on the item. */
 function agentDetails(item: DocumentItem): string[] {
   const lines: string[] = [];
-  for (const shape of item.shapes) {
-    lines.push(`- ${describeShape(shape)}`);
-    lines.push(`  Selector: \`${shape.anchor.selector}\``);
-  }
   if (item.wording) lines.push(`- Text now: "${item.wording.current}"`, `- Text wanted: "${item.wording.suggested}"`);
   if (item.screenshot) lines.push(`- Screenshot: ${item.screenshot.file}`);
   lines.push(`- Viewport: ${item.context.viewport.width} × ${item.context.viewport.height}, ${item.context.colorMode} mode`);
@@ -61,11 +59,10 @@ function peopleItem(item: DocumentItem): string {
 
 const AGENT_INSTRUCTIONS = `## How to work through this review
 
-This review was drawn on the running app with Atoms Review. Each item is one piece of feedback: what the reviewer drew, on which page and element, and what they wrote.
+This review was drawn on the running app with Atoms Review. Each item is one piece of feedback: the page it is on, what the reviewer wrote, and a screenshot of what they drew.
 
 - Work through the items one at a time: Must have first, then Should have, then Nice to have. Tick an item's box when it is done.
-- Find each element from its route, its component names and the text in quotes. The selector is how review mode found it in the browser: a hint, not something to search the code for.
-- Open the item's screenshot. The reviewer's drawing and the item's number are on it.
+- Open the item's screenshot. The reviewer's drawing and the item's number on it show what the item is about. Find that part of the page in the code from the page's route.
 - A Wording item gives the text now and the text wanted. Change that text and nothing else.
 - A Question needs an answer, not a code change. Write the answer under the item.
 - Never change anything listed under Keep.
@@ -113,14 +110,13 @@ export function reviewMarkdown(doc: ReviewDocument, audience: MarkdownAudience):
     out.push('', isAgent ? '## Keep (do not change)' : '## Keep', '');
     for (const item of keep) {
       const where = item.scope === 'app' ? 'Whole app' : `${item.page.title} (\`${pageKey(item.page.path)}\`)`;
-      const what = isAgent && item.shapes[0] ? ` ${describeShape(item.shapes[0])}.` : '';
-      out.push(`- **${item.number}.** ${where}.${what} ${item.comment.trim() || '(no comment)'}`.replace(/\s+$/, ''));
+      out.push(`- **${item.number}.** ${where}. ${item.comment.trim() || '(no comment)'}`);
     }
   }
   return `${out.join('\n')}\n`;
 }
 
-/** One item, ready to paste into an agent: its page, elements and words, without a screenshot. */
+/** One item, ready to paste into an agent: its page and words, without a screenshot. */
 export function itemMarkdown(item: ReviewItem, url: string): string {
   const where = item.scope === 'app' ? 'the whole app' : `\`${pageKey(item.page.path)}\` (${item.page.title}) at ${url}`;
   const withoutShot: DocumentItem = { ...item, screenshot: undefined };

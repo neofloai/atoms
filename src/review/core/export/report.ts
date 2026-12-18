@@ -14,7 +14,7 @@
  */
 import { pageKey } from '../route';
 import { FEEDBACK_TYPES, PRIORITIES, isRanked, priorityLabel, priorityRole, typeLabel, typeRole } from '../vocabulary';
-import { appItems, countItems, describeShape, formatDate, groupByPage } from './document';
+import { appItems, countItems, formatDate, groupByPage } from './document';
 import { REPORT_CSS } from './reportStyles';
 
 import type { ReviewDocument, ReviewItem } from '../schema';
@@ -61,13 +61,14 @@ function itemCard(item: DocumentItem, images: ReadonlyMap<number, string>): stri
   const wording = item.wording
     ? `<dl class="wording"><dt>Text now</dt><dd>${e(item.wording.current)}</dd><dt>Text wanted</dt><dd><strong>${e(item.wording.suggested)}</strong></dd></dl>`
     : '';
-  const where = item.shapes.length ? `<p class="where">${item.shapes.map((s) => e(describeShape(s).replace(/`/g, ''))).join('<br>')}</p>` : '';
+  // No element names: the report is for people, and the screenshot shows
+  // what was marked.
   const image = images.get(item.number);
   const shot = image ? `<img class="shot" src="${image}" alt="Screenshot for item ${item.number}">` : '';
   const context = `${item.context.viewport.width} × ${item.context.viewport.height} · ${item.context.colorMode} mode · ${formatDate(item.createdAt)}`;
   return `<article class="item" id="item-${item.number}">
   <div class="item-head"><span class="number">${item.number}</span>${tags(item)}<span class="muted" style="margin-left:auto">${e(context)}</span></div>
-  <p class="comment">${e(item.comment.trim() || '(no comment)')}</p>${wording}${where}${shot}
+  <p class="comment">${e(item.comment.trim() || '(no comment)')}</p>${wording}${shot}
 </article>`;
 }
 

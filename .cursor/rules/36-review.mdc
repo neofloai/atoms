@@ -42,13 +42,14 @@ The UI renders in an open shadow root on `<atoms-review-root>`, through `ShadowT
 
 ## Anchors
 
-A shape is stored relative to the element it was drawn on, so markers follow scroll and resize, and the export can name the element. `core/anchor.ts` picks the element silently: there is no hover highlight and no element picking, by design. Re-finding tries the selector (tag checked), then `data-testid`, then tag and text with the component chain breaking ties. An item none of whose elements is found is "Not on the page now"; its screenshot still carries the context.
+A shape is stored relative to the element it was drawn on, so markers follow scroll and resize. `core/anchor.ts` picks the element silently: there is no hover highlight and no element picking, by design. Re-finding tries the selector (tag checked), then `data-testid`, then tag and text with the component chain breaking ties. An item none of whose elements is found is "Not on the page now"; its screenshot still carries the context.
 
 ## Exports
 
 `core/export/` builds every format from one `ReviewDocument` (`buildDocument`): the report HTML (print-ready, colours from tokens), `REVIEW.md` for agents and Markdown for people, and the handoff zip. `REVIEW_FORMAT_VERSION` versions `review.json`: bump it on any change to its shape, and keep reading older versions once import exists.
 
 - `REVIEW.md` is an instruction to an agent. Its "How to work through this review" text and the "Work through a review export" recipe in `src/project/review.ts` must agree.
+- No export names elements, components or selectors. A review is subjective, what the client thinks and would change, not a technical report: the screenshot shows what was marked, and code names read as noise. Anchors stay in `review.json` and in storage, where they place the markers.
 - Everything the reviewer typed is escaped in the report (`escapeHtml`). Never build report HTML from unescaped item text.
 - Item numbers are never reused, so a sent report stays true after an item is deleted.
 

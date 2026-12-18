@@ -50,7 +50,7 @@ const hosts = `// Review mode stays dormant on any other host.
 atomsReview({ hosts: ['*.vercel.app', 'demo.neoflo.ai'] })`;
 
 const handoff = `acme-portal-review-2026-12-17/
-  REVIEW.md          every item: page, element, words, screenshot
+  REVIEW.md          every item: page, words, screenshot
   review.json        the same, versioned, for tools
   screenshots/       one per item, the drawing and its number on it`;
 
@@ -140,7 +140,7 @@ export default function ReviewPage() {
           <CodeBlock>{handoff}</CodeBlock>
           <Typography variant="body2" color="text.secondary">
             Unzip it at the project root and give Claude Code one line. <code>REVIEW.md</code> carries its own
-            instructions: Must have first, each element found by its page, its component names and its text, Keep
+            instructions: Must have first, each item found from its page and its screenshot, Keep
             items never touched, and a Question answered rather than coded.
           </Typography>
           <CodeBlock>{prompt}</CodeBlock>

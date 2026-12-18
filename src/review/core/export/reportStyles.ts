@@ -91,7 +91,6 @@ ${tagRules}
 .wording { display: grid; grid-template-columns: max-content 1fr; gap: ${px(xxs)} ${px(sm)}; margin-top: ${px(sm)}; }
 .wording dt { color: ${text.default.b2.light}; }
 .wording dd { margin: 0; }
-.where { margin-top: ${px(sm)}; font-size: ${px(b1.size)}; color: ${text.default.b2.light}; }
 .shot { display: block; width: 100%; margin-top: ${px(sm)}; border-radius: ${px(radius.sm)}; border: 1px solid ${border.default.default.light}; }
 .keep li { margin-top: ${px(xs)}; }
 @media print {

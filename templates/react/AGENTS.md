@@ -178,8 +178,8 @@ Each layer imports only from the layers below it. oxlint fails the build on anyt
 
 ### Work through a review export
 
-1. Unzip the export at the project root, outside `src/`: it is input, not code. Its `REVIEW.md` lists every item with its page, its element and its screenshot, and says how to work through them.
-2. Work one item at a time, Must have first. Find each element from its route, its component names and the text in quotes; the selector is a hint, not something to search for. Open the item's screenshot to see what was drawn.
+1. Unzip the export at the project root, outside `src/`: it is input, not code. Its `REVIEW.md` lists every item with its page, the reviewer's words and its screenshot, and says how to work through them.
+2. Work one item at a time, Must have first. Open the item's screenshot: the drawing on it shows what the item is about, and the page's route says where to look in the code.
 3. A Wording item changes that text and nothing else. A Question is answered under the item, not in code. Never change anything listed under Keep. If an item cannot be found or contradicts another, list it and stop.
 4. Tick each item's box as it is done. Then run `npm run check` and `npm run build`, and deploy a new review build so the client can check the changes.
 

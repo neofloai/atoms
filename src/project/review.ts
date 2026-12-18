@@ -37,8 +37,8 @@ export const REVIEW_RECIPES: readonly StructureRecipe[] = [
   {
     task: 'Work through a review export',
     steps: [
-      'Unzip the export at the project root, outside `src/`: it is input, not code. Its `REVIEW.md` lists every item with its page, its element and its screenshot, and says how to work through them.',
-      'Work one item at a time, Must have first. Find each element from its route, its component names and the text in quotes; the selector is a hint, not something to search for. Open the item\'s screenshot to see what was drawn.',
+      'Unzip the export at the project root, outside `src/`: it is input, not code. Its `REVIEW.md` lists every item with its page, the reviewer\'s words and its screenshot, and says how to work through them.',
+      'Work one item at a time, Must have first. Open the item\'s screenshot: the drawing on it shows what the item is about, and the page\'s route says where to look in the code.',
       'A Wording item changes that text and nothing else. A Question is answered under the item, not in code. Never change anything listed under Keep. If an item cannot be found or contradicts another, list it and stop.',
       'Tick each item\'s box as it is done. Then run `npm run check` and `npm run build`, and deploy a new review build so the client can check the changes.',
     ],
@@ -79,7 +79,7 @@ export const REVIEW_GUIDE: ReviewGuide = {
   details: [
     'Wire it with the Vite plugin, never an import in `src/`: `import { atomsReview } from \'@neofloai/atoms/review/vite\'` and `plugins: [react(), atomsReview()]` in `vite.config.ts`. Apps from the Atoms templates already have it.',
     '`npm run build:review` (`vite build --mode review`, or `ATOMS_REVIEW=on`) builds the app plus review mode for a demo URL; `npm run build` builds production with none of it, and the plugin fails a production build that contains it. On Vercel or Netlify set `ATOMS_REVIEW=on` for Preview deployments only.',
-    'An export unzips to `REVIEW.md`, `review.json` and `screenshots/`. Work through `REVIEW.md` as it says: Must have first, each element found by its route, component names and quoted text (the selector is a hint), Wording changes only that text, a Question is answered rather than coded, and nothing under Keep changes.',
+    'An export unzips to `REVIEW.md`, `review.json` and `screenshots/`. Work through `REVIEW.md` as it says: Must have first, each item found from its page\'s route and its screenshot, Wording changes only that text, a Question is answered rather than coded, and nothing under Keep changes.',
     'The full guide is the Client review page of the Atoms docs (`/review`).',
   ].join(' '),
 };
