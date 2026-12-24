@@ -173,13 +173,15 @@ export const CHAT_TOPICS: readonly ChatTopicMeta[] = [
     slug: 'feedback',
     title: 'Feedback on answers',
     summary:
-      'What thumbs up and thumbs down ask before they send: nothing, or a form of radios, a select, checkboxes, text and files in a dialog, and what `onFeedback` receives.',
+      'What thumbs up and thumbs down ask before they send: nothing, or a form of radios, a select, checkboxes, text and files in a dialog, what `onFeedback` receives, and how a saved rating shows again on another device.',
     keywords: [
       'feedback',
       'thumbs up',
       'thumbs down',
       'rating',
       'onFeedback',
+      'ratingOf',
+      'saved rating',
       'feedbackForms',
       'feedback dialog',
       'FeedbackDialog',

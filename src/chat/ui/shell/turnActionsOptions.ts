@@ -41,9 +41,16 @@ export interface TurnActionsOptions {
    * Thumbs up and thumbs down, shown when this is set: the chat standard has no feedback
    * endpoint, so the feedback goes wherever you send it. Each thumb sends at once or asks first,
    * as `feedbackForms` says. The chat thanks the user when the promise resolves, and remembers
-   * the rating on the device.
+   * the rating on the device. Give `ratingOf` too, so it shows on the person's other devices.
    */
   onFeedback?: (feedback: TurnFeedback) => void | Promise<void>;
+  /**
+   * The rating your backend saved for an answer, so a reopened chat fills the thumb the person chose,
+   * on any device. Usually read off `message.ext`, where a product's own fields arrive. A thumb
+   * pressed since the chat opened wins over it; `undefined` falls back to what the device remembers.
+   * It runs while rendering, so look the rating up rather than fetch it. Needs `onFeedback`.
+   */
+  ratingOf?: (message: ChatMessage) => TurnFeedback['rating'] | undefined;
   /**
    * The choices for "issue type" in the default thumbs-down dialog. Without any, it asks for
    * details only. Not used once `feedbackForms.bad` is set.
