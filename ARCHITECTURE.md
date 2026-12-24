@@ -261,7 +261,7 @@ The root barrel never imports the chat. The chat's own dependencies (`react-mark
 The repo is public, so apps install straight from GitHub, pinned to a semver range over the release tags. No registry account or token is needed:
 
 ```bash
-npm install github:neofloai/atoms#semver:^4.10.0
+npm install github:neofloai/atoms#semver:^4.11.0
 ```
 
 ```mermaid

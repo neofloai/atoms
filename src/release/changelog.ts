@@ -19,6 +19,27 @@ import type { Release } from './types';
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: '4.11.0',
+    tag: 'v4.11.0',
+    title: 'the chat shows a saved rating on every device',
+    date: '2026-12-24',
+    headline:
+      'The chat can show the thumbs up or down your backend saved. `turnActions.ratingOf` returns the rating for an answer, so a chat reopened on another device, or in a new tab, fills the thumb the person chose.',
+    summary:
+      'A minor release; nothing is removed or renamed, and a chat that does not pass `ratingOf` behaves as before. Until now a rating was remembered on the device only, so the thumbs were empty everywhere else even when the backend had it.',
+    changes: [
+      {
+        kind: 'added',
+        summary:
+          '`turnActions.ratingOf` on `<AgenticChat>`: given a message, it returns `good`, `bad` or `undefined`, usually read off `message.ext`. A thumb pressed since the chat opened wins over it, and it wins over the rating the device remembers.',
+        scope: ['AgenticChat', 'TurnActionsOptions'],
+      },
+    ],
+    migration: [
+      'Nothing has to change. To show saved ratings, return each one with its message from `GET /v1/conversations/{id}`, in `ext` under your product key, and pass `ratingOf`. A project on `#semver:^4.x` moves to this release with `npm install github:neofloai/atoms#semver:^4.11.0`.',
+    ],
+  },
+  {
     version: '4.10.0',
     tag: 'v4.10.0',
     title: 'clients review a demo by drawing on it',
