@@ -11,6 +11,7 @@ import {
 } from '@/src/icons/glyphs';
 import { text } from '@/src/tokens';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { ChatRuntime } from '../../core/runtime/runtime';
 import type { ChatMessage } from '../../core/store/types';
 import { useChatContext } from '../../react/context';
 import { useChatActions, useLabels, usePreference, useThread } from '../../react/hooks';
@@ -27,15 +28,24 @@ export type { FeedbackForms, TurnActionsOptions, TurnFeedback } from './turnActi
 interface TurnActionsContextValue {
   options: TurnActionsOptions | false;
   now: Date;
+  /** The thumb to fill in under this answer. */
+  ratingFor: (message: ChatMessage) => TurnFeedback['rating'] | undefined;
   /** A thumb under this answer: sends at once, or opens its form. */
   rate: (message: ChatMessage, rating: TurnFeedback['rating']) => void;
 }
 
 const TurnActionsContext = createContext<TurnActionsContextValue | null>(null);
 
+type Ratings = Record<string, TurnFeedback['rating']>;
+
 /** The ratings this device gave, by message id. Capped so it can't grow forever. */
 const RATINGS_KEY = 'feedback.ratings';
 const RATINGS_LIMIT = 200;
+/**
+ * The ratings given since each runtime started. They are newer than the messages it loaded, which
+ * `ratingOf` reads. Held per runtime, as the messages are, so closing the chat's panel keeps both.
+ */
+const givenSinceLoad = new WeakMap<ChatRuntime, Ratings>();
 
 /** Re-renders once a minute, so "40 mins ago" keeps up. */
 function useNow(): Date {
@@ -54,20 +64,32 @@ function useNow(): Date {
 export function TurnActionsProvider({ options = {}, children }: { options?: TurnActionsOptions | false; children: ReactNode }) {
   const labels = useLabels();
   const now = useNow();
-  const [ratings, setRatings] = usePreference<Record<string, 'good' | 'bad'>>(RATINGS_KEY, {});
+  const [ratings, setRatings] = usePreference<Ratings>(RATINGS_KEY, {});
+  const { runtime } = useChatContext();
+  const [given, setGiven] = useState<Ratings>(() => givenSinceLoad.get(runtime) ?? {});
   const [toast, setToast] = useState<'thanks' | 'failed' | null>(null);
   // The answer and thumb the dialog is about. Kept after it closes, so it fades out with its form.
   const [asking, setAsking] = useState<{ message: ChatMessage; rating: TurnFeedback['rating'] } | null>(null);
   const [open, setOpen] = useState(false);
   const conversationId = useThread((s) => s.conversationId);
   const onFeedback = options ? options.onFeedback : undefined;
+  const ratingOf = options ? options.ratingOf : undefined;
 
   const remember = useCallback(
     (messageId: string, rating: TurnFeedback['rating']) => {
       const entries = Object.entries({ ...ratings, [messageId]: rating }).slice(-RATINGS_LIMIT);
       setRatings(Object.fromEntries(entries));
+      const next = { ...givenSinceLoad.get(runtime), [messageId]: rating };
+      givenSinceLoad.set(runtime, next);
+      setGiven(next);
     },
-    [ratings, setRatings],
+    [ratings, setRatings, runtime],
+  );
+
+  // The backend's copy beats the device's, which may be older than a change made elsewhere.
+  const ratingFor = useCallback(
+    (message: ChatMessage) => given[message.id] ?? ratingOf?.(message) ?? ratings[message.id],
+    [given, ratingOf, ratings],
   );
 
   const value = useMemo<TurnActionsContextValue>(() => {
@@ -89,6 +111,7 @@ export function TurnActionsProvider({ options = {}, children }: { options?: Turn
     return {
       options,
       now,
+      ratingFor,
       rate: (message, rating) => {
         if (!onFeedback) return;
         if (formFor(options, rating, labels) !== false) {
@@ -96,11 +119,11 @@ export function TurnActionsProvider({ options = {}, children }: { options?: Turn
           setOpen(true);
           return;
         }
-        if (ratings[message.id] === rating) return;
+        if (ratingFor(message) === rating) return;
         send({ rating, messageId: message.id, conversationId, runId: message.runId });
       },
     };
-  }, [options, now, onFeedback, ratings, remember, labels, conversationId]);
+  }, [options, now, onFeedback, ratingFor, remember, labels, conversationId]);
 
   // The dialog's Submit: waits for `onFeedback`, so a failure keeps the dialog and its answers.
   const submit = async ({ answers, files, attachments }: FeedbackValues) => {
@@ -197,7 +220,6 @@ export function TurnActions({ message }: { message: ChatMessage }) {
   const labels = useLabels();
   const ctx = useContext(TurnActionsContext);
   const options = ctx?.options ?? {};
-  const [ratings] = usePreference<Record<string, 'good' | 'bad'>>(RATINGS_KEY, {});
   const { send } = useChatActions();
   const state = useThread(
     (s) => {
@@ -209,7 +231,7 @@ export function TurnActions({ message }: { message: ChatMessage }) {
     (a, b) => a.newest === b.newest && a.idle === b.idle && a.question === b.question,
   );
   if (options === false) return null;
-  const rating = ratings[message.id];
+  const rating = ctx?.ratingFor(message);
   const retry = options.retry ?? true;
   const question = state.question ? messageText(state.question) : '';
   const now = ctx?.now ?? new Date();

@@ -55,6 +55,7 @@ Each answer ends with a row: thumbs up and thumbs down, copy, ask again on the n
   turnActions={{
     // The standard has no feedback endpoint, so thumbs up and down show only when you take the feedback.
     onFeedback: (f) => api.post('/feedback', f), // { rating, messageId, conversationId, runId, answers?, issueType?, details? }
+    ratingOf: (message) => savedRating(message), // 'good', 'bad' or undefined: what your backend saved, on any device
     feedbackIssueTypes: [
       { id: 'wrong', label: 'Wrong numbers' },
       { id: 'slow', label: 'Too slow' },
@@ -70,7 +71,7 @@ Each answer ends with a row: thumbs up and thumbs down, copy, ask again on the n
 />
 ```
 
-- **Thumbs up** sends at once; **thumbs down** opens a dialog for an optional issue type and details first. `feedbackForms` changes what either one asks: radios, a select, checkboxes, text and files, or nothing. See [Feedback on answers](/chat/feedback). When `onFeedback` resolves the chat thanks the user, and it remembers the rating on the device.
+- **Thumbs up** sends at once; **thumbs down** opens a dialog for an optional issue type and details first. `feedbackForms` changes what either one asks: radios, a select, checkboxes, text and files, or nothing. See [Feedback on answers](/chat/feedback). When `onFeedback` resolves the chat thanks the user, and it remembers the rating on the device. Pass `ratingOf` to show the one your backend saved, on every device. See [Show the rating again](/chat/feedback#show-the-rating-again).
 - **Ask again** asks the answer's question again, as a new turn: the standard has no way to replace an answer. Pass a function to do your own thing.
 - **`turnActions={false}`** hides the row.
 

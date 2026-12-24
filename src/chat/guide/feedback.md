@@ -95,6 +95,30 @@ interface TurnFeedback {
 
 The default form names its fields `issueType` and `details`, so a handler that reads those keys works with it, and with a form of yours that uses the same ids.
 
+## Show the rating again
+
+The chat remembers a rating on the device only. On another device, or in a new tab with the default `session` storage, the thumbs are empty even though your backend has the rating. `ratingOf` tells the chat what your backend saved, and it fills that thumb:
+
+```tsx
+<AgenticChat
+  adapter={adapter}
+  turnActions={{
+    onFeedback: (f) => api.sendFeedback(f),
+    // The product's own fields arrive on `message.ext`, under its key.
+    ratingOf: (message) => {
+      const saved = message.ext?.acme as { rating?: 'up' | 'down' } | undefined;
+      if (!saved?.rating) return undefined;
+      return saved.rating === 'up' ? 'good' : 'bad';
+    },
+  }}
+/>
+```
+
+- **Where it comes from.** Return the rating with each message from `GET /v1/conversations/{id}`, in `ext` under your product's key. The chat passes `ext` through untouched, and `ratingOf` turns it into `good` or `bad`.
+- **What wins.** A thumb pressed since the chat opened, then `ratingOf`, then what the device remembers. So a press shows at once, and a rating changed on another device shows the next time the chat opens.
+- **`undefined`** means your backend has no rating for that answer, and leaves it to the device.
+- **It runs while rendering**, once for each answer shown, so look the rating up rather than fetch it.
+
 ## How the dialog behaves
 
 - **It waits for `onFeedback`.** Submit shows it is working, and the fields, Cancel and × are disabled. When the promise resolves, the dialog closes, the chat thanks the person, and the rating is remembered on the device.
